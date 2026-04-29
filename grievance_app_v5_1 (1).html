@@ -1,0 +1,3207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>JanSaathi — Trust-Based Grievance System</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --primary:#1A6CF2;--primary-soft:#EBF1FE;--primary-dark:#0F4DB8;
+  --success:#18A86B;--success-soft:#E6F7EE;
+  --warning:#E8A020;--warning-soft:#FEF6E6;
+  --danger:#E03E3E;--danger-soft:#FEECEC;
+  --neutral:#F5F6FA;--surface:#FFFFFF;
+  --text-1:#12141E;--text-2:#5A5F7A;--text-3:#9EA5C0;
+  --border:rgba(30,40,100,0.09);
+  --radius:16px;--font:'Plus Jakarta Sans',sans-serif;
+  --shadow:0 4px 20px rgba(26,108,242,0.10);
+}
+html,body{height:100%;background:#E8EDF8;font-family:var(--font);}
+body{display:flex;align-items:center;justify-content:center;min-height:100vh;}
+
+/* GOVT TRICOLOR STRIP */
+.gov-strip{
+  height:5px;
+  background:linear-gradient(to right,#FF9933 33.33%,#fff 33.33%,#fff 66.66%,#138808 66.66%);
+  flex-shrink:0;
+  position:relative;
+}
+.gov-strip::after{
+  content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:5px;height:5px;border-radius:50%;background:#000080;
+}
+
+/* OFFLINE BANNER */
+.offline-banner{
+  display:none;background:#E03E3E;color:#fff;
+  padding:7px 16px;font-size:11px;font-weight:700;
+  text-align:center;flex-shrink:0;
+  animation:slideDown 0.3s ease;
+}
+.offline-banner.visible{display:block;}
+@keyframes slideDown{from{transform:translateY(-100%);}to{transform:translateY(0);}}
+
+/* ADMIN TOGGLE */
+.admin-toggle-bar{
+  display:flex;background:#f0f4ff;border-bottom:1px solid var(--border);
+  padding:6px 20px;gap:0;flex-shrink:0;
+}
+.atb-btn{
+  flex:1;padding:6px 10px;border:none;font-size:11px;font-weight:700;
+  cursor:pointer;font-family:var(--font);transition:all 0.15s;border-radius:0;
+  background:transparent;color:var(--text-3);
+}
+.atb-btn:first-child{border-radius:8px 0 0 8px;}
+.atb-btn:last-child{border-radius:0 8px 8px 0;}
+.atb-btn.atb-active{background:var(--primary);color:#fff;}
+
+/* ADMIN VIEW */
+.admin-view{display:none;padding:14px 20px;flex-direction:column;gap:10px;}
+.admin-view.visible{display:flex;}
+.admin-complaint-row{
+  background:var(--surface);border-radius:14px;border:1px solid var(--border);
+  padding:12px 14px;display:flex;align-items:center;gap:12px;
+}
+.acr-left{flex:1;}
+.acr-title{font-size:12px;font-weight:700;color:var(--text-1);}
+.acr-meta{font-size:10px;color:var(--text-3);margin-top:2px;}
+.acr-assign{
+  border:none;background:var(--primary-soft);color:var(--primary);
+  border-radius:8px;padding:6px 10px;font-size:10px;font-weight:700;
+  cursor:pointer;font-family:var(--font);white-space:nowrap;
+}
+.acr-assign:active{background:var(--primary);color:#fff;}
+
+/* AUTHORITY PANEL */
+.auth-header{
+  background:linear-gradient(140deg,#0F4DB8,#1A6CF2);
+  padding:0 20px 18px;flex-shrink:0;
+}
+.auth-header h2{font-size:22px;font-weight:800;color:#fff;}
+.auth-header p{font-size:12px;color:rgba(255,255,255,0.72);margin-top:4px;}
+.authority-list{padding:14px 20px 20px;display:flex;flex-direction:column;gap:12px;}
+.authority-empty{
+  margin:18px 20px;background:var(--primary-soft);color:var(--primary);
+  border-radius:16px;padding:16px;text-align:center;font-size:12px;font-weight:700;
+}
+.priority-badge{
+  display:inline-flex;align-items:center;gap:4px;
+  background:var(--danger-soft);color:var(--danger);
+  border-radius:999px;padding:5px 9px;font-size:10px;font-weight:800;
+}
+.auth-actions{display:flex;gap:8px;flex-wrap:wrap;}
+.auth-progress-btn,.auth-resolved-btn{flex:1;}
+.auth-progress-btn:disabled,.auth-resolved-btn:disabled{opacity:0.55;cursor:not-allowed;}
+.auth-proof-btn{
+  flex:1 1 100%;border:1px dashed rgba(26,108,242,0.45);
+  background:var(--primary-soft);color:var(--primary);
+  border-radius:10px;padding:9px 10px;font-size:11px;font-weight:800;
+  cursor:pointer;font-family:var(--font);
+}
+.proof-file-name{font-size:10px;color:var(--text-2);margin-top:6px;word-break:break-word;}
+
+/* GOV BRANDING HEADER */
+.gov-header{
+  background:linear-gradient(135deg,#fff 0%,#f7f9ff 100%);
+  border-bottom:1px solid var(--border);
+  padding:8px 16px;display:flex;align-items:center;gap:10px;flex-shrink:0;
+}
+.gov-emblem{font-size:22px;flex-shrink:0;}
+.gov-text-block{flex:1;}
+.gov-title{font-size:10px;font-weight:800;color:#000080;letter-spacing:0.5px;text-transform:uppercase;}
+.gov-sub{font-size:9px;color:var(--text-3);margin-top:1px;}
+.gov-satyameva{font-size:8px;font-weight:700;color:var(--text-3);font-style:italic;text-align:right;flex-shrink:0;}
+
+/* PHONE SHELL */
+.phone-shell{
+  width:375px;height:812px;background:var(--surface);
+  border-radius:40px;overflow:hidden;
+  box-shadow:0 24px 80px rgba(0,0,0,0.18),0 0 0 8px #1a1a2e;
+  position:relative;display:flex;flex-direction:column;
+}
+.notch{
+  position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:120px;height:28px;background:#1a1a2e;border-radius:0 0 18px 18px;
+  z-index:100;
+}
+.screen{
+  display:none;flex-direction:column;flex:1;overflow:hidden;
+  animation:fadeIn 0.22s ease;
+}
+.screen.active{display:flex;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+/* STATUS BAR */
+.statusbar{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:36px 24px 8px;font-size:12px;font-weight:600;color:var(--text-1);
+  flex-shrink:0;
+}
+.sb-right{display:flex;gap:5px;align-items:center;}
+.sb-signal{display:flex;gap:2px;align-items:flex-end;}
+.sb-bar{width:3px;background:var(--text-1);border-radius:1px;}
+
+/* SPEECH TO TEXT */
+.stt-panel{
+  display:none;margin:12px 20px 0;border-radius:16px;overflow:hidden;
+  border:2px solid var(--primary);background:var(--primary-soft);
+}
+.stt-panel.visible{display:block;}
+.stt-top{
+  display:flex;align-items:center;gap:12px;padding:12px 14px;
+}
+.mic-btn-big{
+  width:48px;height:48px;border-radius:50%;background:var(--primary);
+  display:flex;align-items:center;justify-content:center;font-size:22px;
+  cursor:pointer;transition:all 0.15s;flex-shrink:0;border:none;
+  box-shadow:0 2px 10px rgba(26,108,242,0.35);
+}
+.mic-btn-big.listening{
+  background:var(--danger);
+  animation:pulse-mic 1s ease-in-out infinite;
+}
+@keyframes pulse-mic{
+  0%,100%{box-shadow:0 2px 10px rgba(224,62,62,0.35);}
+  50%{box-shadow:0 2px 20px rgba(224,62,62,0.7),0 0 0 8px rgba(224,62,62,0.15);}
+}
+.stt-info{flex:1;}
+.stt-status{font-size:12px;font-weight:700;color:var(--primary);}
+.stt-hint{font-size:10px;color:var(--text-2);margin-top:2px;}
+.stt-waves{display:flex;align-items:center;gap:3px;height:20px;margin-top:6px;}
+.stt-wave{
+  width:3px;border-radius:2px;background:var(--primary);height:4px;
+  transition:height 0.1s;
+}
+.stt-wave.active{animation:stt-anim 0.6s ease-in-out infinite;}
+.stt-wave:nth-child(2).active{animation-delay:0.1s;}
+.stt-wave:nth-child(3).active{animation-delay:0.2s;}
+.stt-wave:nth-child(4).active{animation-delay:0.15s;}
+.stt-wave:nth-child(5).active{animation-delay:0.05s;}
+@keyframes stt-anim{0%,100%{height:4px;}50%{height:20px;}}
+
+.stt-transcript-box{
+  margin:0 14px 12px;background:#fff;border-radius:10px;
+  padding:10px 12px;min-height:60px;
+  font-size:12px;color:var(--text-1);line-height:1.6;
+  border:1px solid var(--border);
+  display:none;
+}
+.stt-transcript-box.visible{display:block;}
+.stt-transcript-box .interim{color:var(--text-3);font-style:italic;}
+.stt-actions{display:flex;gap:8px;padding:0 14px 12px;}
+.stt-clear-btn{
+  flex:1;border:1.5px solid var(--danger);background:transparent;color:var(--danger);
+  border-radius:10px;padding:8px;font-size:11px;font-weight:700;
+  cursor:pointer;font-family:var(--font);transition:all 0.15s;
+}
+.stt-clear-btn:active{background:var(--danger-soft);}
+.stt-done-btn{
+  flex:2;border:none;background:var(--primary);color:#fff;
+  border-radius:10px;padding:8px;font-size:11px;font-weight:700;
+  cursor:pointer;font-family:var(--font);transition:all 0.15s;
+}
+.stt-done-btn:active{background:var(--primary-dark);}
+.stt-no-support{
+  margin:0 14px 12px;background:var(--warning-soft);border-radius:10px;
+  padding:10px 12px;font-size:11px;color:var(--warning);display:none;
+}
+
+/* SCROLLABLE CONTENT */
+.scroll-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+.scroll-body::-webkit-scrollbar{display:none;}
+
+/* NAV BAR */
+.nav-bar{
+  display:flex;background:var(--surface);
+  border-top:1px solid var(--border);padding:8px 0 20px;
+  flex-shrink:0;
+}
+.nav-item{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  gap:3px;cursor:pointer;transition:all 0.15s;padding:4px 0;
+}
+.nav-item .ni{font-size:20px;}
+.nav-item .nl{font-size:10px;color:var(--text-3);font-weight:500;}
+.nav-item.active .nl{color:var(--primary);}
+.nav-item:active{transform:scale(0.92);}
+
+/* ============================
+   HOME SCREEN
+   ============================ */
+.home-hero{
+  background:linear-gradient(140deg,#1A6CF2 0%,#0F4DB8 60%,#0a3588 100%);
+  padding:0 20px 20px;flex-shrink:0;
+}
+.home-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+.home-greeting{font-size:12px;color:rgba(255,255,255,0.65);}
+.home-name{font-size:18px;font-weight:700;color:#fff;}
+.notif-btn{
+  width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,0.15);
+  display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;
+  position:relative;
+}
+.notif-btn::after{
+  content:'';position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;
+  background:var(--danger);box-shadow:0 0 0 2px rgba(26,108,242,0.9);
+}
+.notif-btn[data-count="0"]::after{display:none;}
+.home-stats{display:flex;gap:10px;margin-bottom:16px;}
+.stat-pill{
+  flex:1;background:rgba(255,255,255,0.13);border-radius:12px;
+  padding:10px 8px;text-align:center;border:1px solid rgba(255,255,255,0.15);
+}
+.stat-pill .sn{font-size:18px;font-weight:700;color:#fff;}
+.stat-pill .sl{font-size:9px;color:rgba(255,255,255,0.65);margin-top:2px;}
+.report-cta{
+  background:rgba(255,255,255,0.15);border:1.5px solid rgba(255,255,255,0.3);
+  border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:14px;
+  cursor:pointer;transition:all 0.15s;
+}
+.report-cta:active{transform:scale(0.97);}
+.cta-icon{
+  width:48px;height:48px;border-radius:14px;background:rgba(255,255,255,0.2);
+  display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;
+}
+.cta-text .ct1{font-size:15px;font-weight:700;color:#fff;}
+.cta-text .ct2{font-size:11px;color:rgba(255,255,255,0.65);margin-top:2px;}
+.cta-arrow{margin-left:auto;font-size:20px;color:rgba(255,255,255,0.6);}
+.impact-card{
+  margin-bottom:14px;background:var(--success-soft);border-radius:14px;
+  padding:10px 12px;display:flex;align-items:center;gap:8px;
+}
+.impact-card-icon{font-size:16px;flex-shrink:0;}
+.impact-card-text{font-size:11px;font-weight:600;color:var(--success);}
+.ivr-inline-btn{
+  margin-top:10px;width:100%;border:none;border-radius:14px;
+  background:rgba(255,255,255,0.16);border:1.5px solid rgba(255,255,255,0.28);
+  padding:10px 12px;display:flex;align-items:center;gap:10px;cursor:pointer;
+  font-family:var(--font);text-align:left;color:#fff;transition:all 0.15s;
+}
+.ivr-inline-btn:active{transform:scale(0.98);}
+.ivr-inline-btn .iiv-icon{font-size:18px;flex-shrink:0;}
+.ivr-inline-btn .iiv-title{font-size:12px;font-weight:700;color:#fff;}
+.ivr-inline-btn .iiv-sub{font-size:10px;color:rgba(255,255,255,0.72);margin-top:2px;}
+
+.section-hd{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:16px 20px 10px;
+}
+.section-hd h3{font-size:13px;font-weight:700;color:var(--text-1);}
+.section-hd a{font-size:11px;color:var(--primary);font-weight:600;cursor:pointer;}
+
+.nearby-list{padding:0 20px;display:flex;flex-direction:column;gap:8px;}
+.nearby-item{
+  display:flex;align-items:center;gap:12px;
+  background:var(--neutral);border-radius:14px;padding:12px 14px;
+  cursor:pointer;transition:all 0.15s;
+}
+.nearby-item:active{transform:scale(0.98);}
+.nearby-emoji{font-size:22px;flex-shrink:0;}
+.nearby-info{flex:1;}
+.nearby-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+.nearby-info .ni1{font-size:12px;font-weight:600;color:var(--text-1);}
+.nearby-info .ni2{font-size:10px;color:var(--text-3);margin-top:2px;}
+.source-tag{font-size:10px;color:var(--text-3);margin-top:2px;line-height:1.35;}
+.status-badge{font-size:9px;font-weight:700;padding:3px 9px;border-radius:20px;}
+.badge-open{background:var(--warning-soft);color:var(--warning);}
+.badge-done{background:var(--success-soft);color:var(--success);}
+.badge-progress{background:var(--primary-soft);color:var(--primary);}
+.trust-badge{
+  display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;
+  padding:4px 8px;border-radius:999px;font-size:10px;font-weight:700;flex-shrink:0;
+}
+.trust-high{background:var(--success-soft);color:var(--success);}
+.trust-mid{background:var(--warning-soft);color:var(--warning);}
+.trust-low{background:var(--danger-soft);color:var(--danger);}
+.quick-action-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 20px 20px;
+}
+.quick-action-card{
+  border-radius:14px;padding:14px;cursor:pointer;transition:all 0.15s;
+}
+.quick-action-card:active{transform:scale(0.98);}
+.quick-action-card.full-span{grid-column:1 / -1;}
+.qa-primary{background:var(--primary-soft);}
+.qa-success{background:var(--success-soft);}
+.qa-warning{background:var(--warning-soft);}
+.qa-icon{font-size:24px;margin-bottom:6px;}
+.qa-title{font-size:12px;font-weight:700;}
+.qa-subtitle{font-size:10px;color:var(--text-2);margin-top:2px;line-height:1.4;}
+
+/* ============================
+   MAP SCREEN
+   ============================ */
+.map-header{
+  background:var(--surface);padding:16px 20px 12px;
+  border-bottom:1px solid var(--border);flex-shrink:0;
+}
+.map-header h2{font-size:16px;font-weight:700;color:var(--text-1);}
+.map-header p{font-size:11px;color:var(--text-2);margin-top:2px;}
+.map-filters{
+  display:flex;gap:8px;padding:12px 20px;overflow-x:auto;flex-shrink:0;scrollbar-width:none;
+}
+.map-filters::-webkit-scrollbar{display:none;}
+.filter-chip{
+  white-space:nowrap;padding:6px 14px;border-radius:20px;font-size:11px;font-weight:600;
+  border:1.5px solid var(--border);background:var(--surface);color:var(--text-2);cursor:pointer;
+  transition:all 0.15s;
+}
+.filter-chip.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+
+.map-canvas{
+  flex:1;position:relative;overflow:hidden;background:#e8f0e4;
+  min-height:300px;
+}
+#leafletMap{position:absolute;inset:0;z-index:0;}
+/* keep bottom sheet above the map */
+.map-issue-sheet{z-index:1000;}
+.map-fab{z-index:999;}
+.map-legend{z-index:999;}
+/* SVG map grid lines */
+.map-grid{position:absolute;inset:0;opacity:0.4;}
+.map-road-h,.map-road-v{position:absolute;background:#fff;}
+.map-road-h{height:8px;left:0;right:0;border-radius:4px;}
+.map-road-v{width:8px;top:0;bottom:0;border-radius:4px;}
+
+.map-pin{
+  position:absolute;transform:translate(-50%,-100%);cursor:pointer;
+  transition:transform 0.15s;
+}
+.map-pin:active{transform:translate(-50%,-100%) scale(1.2);}
+.pin-bubble{
+  padding:4px 8px;border-radius:8px;font-size:10px;font-weight:700;color:#fff;
+  display:flex;align-items:center;gap:4px;white-space:nowrap;
+  box-shadow:0 2px 8px rgba(0,0,0,0.2);
+}
+.pin-tail{
+  width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;
+  margin:0 auto;
+}
+.pin-open .pin-bubble{background:var(--warning);}
+.pin-open .pin-tail{border-top:8px solid var(--warning);}
+.pin-done .pin-bubble{background:var(--success);}
+.pin-done .pin-tail{border-top:8px solid var(--success);}
+.pin-progress .pin-bubble{background:var(--primary);}
+.pin-progress .pin-tail{border-top:8px solid var(--primary);}
+
+.map-legend{
+  position:absolute;bottom:12px;left:12px;background:var(--surface);
+  border-radius:12px;padding:10px 12px;box-shadow:0 2px 12px rgba(0,0,0,0.1);
+  display:flex;flex-direction:column;gap:5px;
+}
+.legend-row{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--text-2);}
+.legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+
+.map-fab{
+  position:absolute;bottom:12px;right:12px;
+  width:48px;height:48px;border-radius:50%;background:var(--primary);
+  display:flex;align-items:center;justify-content:center;font-size:22px;
+  box-shadow:0 4px 16px rgba(26,108,242,0.35);cursor:pointer;
+  transition:all 0.15s;
+}
+.map-fab:active{transform:scale(0.93);}
+
+.map-issue-sheet{
+  position:absolute;bottom:0;left:0;right:0;background:var(--surface);
+  border-radius:20px 20px 0 0;padding:16px;
+  box-shadow:0 -4px 24px rgba(0,0,0,0.1);
+  transform:translateY(100%);transition:transform 0.3s ease;
+}
+.map-issue-sheet.visible{transform:translateY(0);}
+.sheet-handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 12px;}
+
+/* ============================
+   REPORT SCREEN
+   ============================ */
+.report-header{
+  display:flex;align-items:center;justify-content:center;
+  padding:14px 20px 12px;border-bottom:1px solid var(--border);flex-shrink:0;
+  position:relative;min-height:56px;
+}
+.back-btn{
+  width:36px;height:36px;border-radius:50%;background:var(--neutral);
+  display:flex;align-items:center;justify-content:center;font-size:16px;
+  cursor:pointer;transition:all 0.15s;flex-shrink:0;
+  position:absolute;left:20px;top:50%;transform:translateY(-50%);
+}
+.back-btn:active{transform:translateY(-50%) scale(0.92);}
+.report-header h2{font-size:16px;font-weight:700;color:var(--text-1);text-align:center;}
+
+.step-indicator{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:10px;padding:16px 20px 14px;flex-shrink:0;width:100%;
+}
+.step-dot{
+  width:30px;height:30px;border-radius:50%;border:2px solid var(--border);
+  display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;
+  color:var(--text-3);background:var(--surface);flex-shrink:0;
+}
+.step-dot.done{background:var(--success);border-color:var(--success);color:#fff;}
+.step-dot.active{background:var(--primary);border-color:var(--primary);color:#fff;}
+.step-line{flex:1;min-width:0;height:2px;background:var(--border);border-radius:999px;}
+.step-line.done{background:var(--success);}
+
+.report-step{
+  display:none;flex-direction:column;flex:1;overflow:hidden;min-height:0;
+}
+.report-step-scroll{
+  flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+  min-height:0;padding-bottom:16px;
+}
+.report-step-scroll::-webkit-scrollbar{display:none;}
+.report-footer{
+  padding:12px 20px 20px;background:var(--surface);border-top:1px solid var(--border);
+  flex-shrink:0;
+}
+.report-section{padding:0 20px 14px;}
+.rs-title{font-size:14px;font-weight:700;color:var(--text-1);margin-bottom:4px;}
+.rs-sub{font-size:11px;color:var(--text-2);line-height:1.5;margin-bottom:12px;}
+.category-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;
+}
+.category-card{
+  border-radius:14px;border:1.5px solid var(--border);background:var(--surface);
+  padding:12px;cursor:pointer;transition:all 0.15s;height:106px;min-width:0;
+  display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden;
+}
+.category-card:active{transform:scale(0.98);}
+.category-card.active-cat{border:2px solid #1A6CF2;background:#EBF1FE;}
+.category-icon{font-size:22px;margin-bottom:10px;line-height:1;}
+.category-title{font-size:12px;font-weight:700;color:var(--text-1);line-height:1.25;}
+.category-meta{font-size:10px;color:var(--text-3);margin-top:5px;line-height:1.35;}
+.input-method-cards{
+  padding:0 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
+}
+.input-card{
+  border-radius:14px;border:2px solid var(--border);
+  padding:12px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;
+  gap:8px;cursor:pointer;transition:all 0.15s;position:relative;overflow:hidden;height:106px;min-width:0;
+}
+.input-card:active{transform:scale(0.98);}
+.input-card.active-sel{border:2px solid #1A6CF2;background:#EBF1FE;}
+.rec-tag{
+  position:absolute;top:0;right:12px;background:var(--primary);color:#fff;
+  font-size:9px;font-weight:700;padding:3px 8px;border-radius:0 0 6px 6px;
+}
+.ic-icon{font-size:24px;line-height:1;}
+.ic-text{min-width:0;}
+.ic-text .it1{font-size:12px;font-weight:700;color:var(--text-1);line-height:1.25;}
+.ic-text .it2{font-size:10px;color:var(--text-3);margin-top:4px;line-height:1.35;}
+
+/* Voice animation */
+.voice-waves{display:flex;align-items:center;gap:3px;height:16px;margin-top:4px;}
+.wave-bar{
+  width:3px;border-radius:2px;background:var(--primary);
+  animation:wave 0.8s ease-in-out infinite;
+}
+.wave-bar:nth-child(2){animation-delay:0.1s;}
+.wave-bar:nth-child(3){animation-delay:0.2s;}
+.wave-bar:nth-child(4){animation-delay:0.15s;}
+.wave-bar:nth-child(5){animation-delay:0.05s;}
+@keyframes wave{0%,100%{height:4px;}50%{height:18px;}}
+
+.review-list{
+  border-top:1px solid var(--border);padding-top:10px;display:flex;flex-direction:column;gap:6px;
+}
+.review-row{display:flex;justify-content:space-between;gap:10px;}
+.review-label{font-size:11px;color:var(--text-2);}
+.review-value{font-size:11px;font-weight:600;color:var(--text-1);text-align:right;}
+
+.next-btn{
+  margin:0;background:var(--primary);color:#fff;border:none;
+  border-radius:14px;padding:14px;font-size:14px;font-weight:700;
+  width:100%;cursor:pointer;font-family:var(--font);
+  transition:all 0.15s;
+}
+.next-btn:active{transform:scale(0.97);background:var(--primary-dark);}
+.report-back-btn{
+  margin-top:10px;background:transparent;border:none;color:var(--text-3);font-size:12px;
+  cursor:pointer;width:100%;font-family:var(--font);
+}
+
+/* ============================
+   PRIVACY SCREEN
+   ============================ */
+.privacy-hero{
+  background:linear-gradient(140deg,#18A86B,#0f7a4e);
+  padding:20px;flex-shrink:0;
+}
+.privacy-hero .ph-icon{font-size:32px;margin-bottom:8px;}
+.privacy-hero h2{font-size:18px;font-weight:700;color:#fff;}
+.privacy-hero p{font-size:11px;color:rgba(255,255,255,0.7);margin-top:4px;line-height:1.5;}
+
+.priv-options{padding:16px 20px;display:flex;flex-direction:column;gap:10px;}
+.priv-opt{
+  border-radius:14px;border:2px solid var(--border);
+  padding:14px 16px;display:flex;align-items:center;gap:14px;
+  cursor:pointer;transition:all 0.15s;
+}
+.priv-opt:active{transform:scale(0.98);}
+.priv-opt.sel{border-color:var(--primary);background:var(--primary-soft);}
+.priv-icon-box{
+  width:44px;height:44px;border-radius:12px;background:var(--neutral);
+  display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;
+}
+.priv-opt.sel .priv-icon-box{background:rgba(26,108,242,0.12);}
+.priv-text .pt1{font-size:13px;font-weight:700;color:var(--text-1);}
+.priv-text .pt2{font-size:10px;color:var(--text-2);margin-top:2px;line-height:1.4;}
+.priv-radio{
+  margin-left:auto;width:22px;height:22px;border-radius:50%;
+  border:2px solid var(--border);flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+}
+.priv-opt.sel .priv-radio{background:var(--primary);border-color:var(--primary);}
+.priv-opt.sel .priv-radio::after{content:'✓';font-size:11px;color:#fff;font-weight:700;}
+
+.shield-note{
+  margin:0 20px 16px;background:var(--success-soft);border-radius:12px;
+  padding:12px 14px;display:flex;gap:10px;align-items:flex-start;
+}
+.shield-note span{font-size:20px;flex-shrink:0;}
+.shield-note p{font-size:11px;color:var(--success);line-height:1.5;}
+
+/* ============================
+   STATUS SCREEN
+   ============================ */
+.status-scroll{flex:1;overflow-y:auto;scrollbar-width:none;}
+.status-scroll::-webkit-scrollbar{display:none;}
+
+.status-hero{
+  background:linear-gradient(140deg,#1A6CF2,#0F4DB8);
+  padding:16px 20px 20px;
+}
+.sh-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;}
+.sh-top h2{font-size:16px;font-weight:700;color:#fff;}
+.sh-top .sh-id{font-size:10px;color:rgba(255,255,255,0.6);margin-top:2px;}
+.share-btn{
+  background:rgba(255,255,255,0.15);border-radius:8px;padding:6px 10px;
+  font-size:11px;font-weight:600;color:#fff;cursor:pointer;
+}
+.trust-card-inner{background:rgba(255,255,255,0.12);border-radius:14px;padding:14px;}
+.trust-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.trust-lbl{font-size:11px;color:rgba(255,255,255,0.65);}
+.trust-badge-pill{
+  background:rgba(255,255,255,0.2);border-radius:20px;
+  padding:4px 10px;font-size:10px;font-weight:700;color:#fff;
+}
+.trust-score-big{font-size:32px;font-weight:800;color:#fff;margin-bottom:8px;}
+.trust-score-big span{font-size:14px;font-weight:500;opacity:0.6;}
+.trust-progress{background:rgba(255,255,255,0.2);border-radius:20px;height:6px;}
+.trust-fill{background:#fff;border-radius:20px;height:6px;width:78%;transition:width 0.8s ease;}
+
+.timeline-section{padding:16px 20px;}
+.ts-title{font-size:13px;font-weight:700;color:var(--text-1);margin-bottom:14px;}
+.tl-item{display:flex;gap:14px;padding-bottom:20px;}
+.tl-item:last-child{padding-bottom:0;}
+.tl-left{display:flex;flex-direction:column;align-items:center;}
+.tl-dot{
+  width:28px;height:28px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;
+}
+.tl-dot.done{background:var(--success);color:#fff;}
+.tl-dot.active{background:var(--primary);color:#fff;}
+.tl-dot.pending{background:var(--neutral);color:var(--text-3);border:2px solid var(--border);}
+.tl-line{flex:1;width:2px;background:var(--border);margin:4px 0;}
+.tl-line.done{background:var(--success);}
+.tl-item:last-child .tl-line{display:none;}
+.tl-content{padding-top:3px;}
+.tl-content .tc1{font-size:13px;font-weight:700;color:var(--text-1);}
+.tl-content .tc2{font-size:10px;color:var(--text-3);margin-top:3px;}
+.tl-content .tc3{
+  margin-top:6px;background:var(--neutral);border-radius:8px;
+  padding:6px 10px;font-size:10px;color:var(--text-2);
+}
+
+/* ============================
+   COMMUNITY SCREEN
+   ============================ */
+.community-header{
+  background:linear-gradient(140deg,#7C3AED,#5b21b6);
+  padding:16px 20px 18px;flex-shrink:0;
+}
+.community-header h2{font-size:16px;font-weight:700;color:#fff;margin-bottom:4px;}
+.community-header p{font-size:11px;color:rgba(255,255,255,0.7);}
+.ch-stats{display:flex;gap:10px;margin-top:12px;}
+.ch-stat{background:rgba(255,255,255,0.12);border-radius:10px;padding:8px 12px;flex:1;text-align:center;}
+.ch-stat .csn{font-size:16px;font-weight:700;color:#fff;}
+.ch-stat .csl{font-size:9px;color:rgba(255,255,255,0.65);}
+
+.complaint-cards{padding:14px 20px;display:flex;flex-direction:column;gap:10px;}
+.c-card{background:var(--surface);border-radius:16px;border:1px solid var(--border);overflow:hidden;}
+.cc-img{height:80px;background:linear-gradient(135deg,#e0e8f0,#c8d8e8);display:flex;align-items:center;justify-content:center;font-size:36px;}
+.cc-body{padding:12px 14px;}
+.cc-row1{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+.cc-tag{font-size:9px;font-weight:700;padding:3px 9px;border-radius:20px;}
+.tag-road{background:var(--warning-soft);color:var(--warning);}
+.tag-water{background:var(--primary-soft);color:var(--primary);}
+.tag-sanit{background:var(--danger-soft);color:var(--danger);}
+.cc-dist{font-size:10px;color:var(--text-3);}
+.cc-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:4px;}
+.cc-title{font-size:13px;font-weight:700;color:var(--text-1);}
+.cc-desc{font-size:11px;color:var(--text-2);line-height:1.5;margin-bottom:10px;}
+.cc-reporter{display:flex;align-items:center;gap:6px;margin-bottom:10px;}
+.reporter-avatar{
+  width:22px;height:22px;border-radius:50%;background:var(--primary-soft);
+  display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--primary);
+}
+.reporter-name{font-size:10px;color:var(--text-3);}
+.cc-votes{display:flex;gap:8px;}
+.vote-btn{
+  flex:1;border-radius:10px;border:1.5px solid var(--border);
+  padding:8px 6px;display:flex;align-items:center;justify-content:center;gap:6px;
+  cursor:pointer;font-size:11px;font-weight:700;font-family:var(--font);background:var(--surface);
+  transition:all 0.15s;
+}
+.vote-btn:active{transform:scale(0.95);}
+.vote-btn.confirm-btn{color:var(--success);}
+.vote-btn.deny-btn{color:var(--danger);}
+.vote-btn.voted-confirm{background:var(--success-soft);border-color:var(--success);}
+.vote-btn.voted-deny{background:var(--danger-soft);border-color:var(--danger);}
+.earn-note{text-align:center;font-size:10px;color:var(--text-3);padding:4px 0 12px;}
+
+/* ============================
+   DASHBOARD SCREEN
+   ============================ */
+.dash-header{
+  background:linear-gradient(140deg,#0F4DB8,#1A6CF2);
+  padding:16px 20px 20px;flex-shrink:0;
+}
+.dash-header h2{font-size:16px;font-weight:700;color:#fff;}
+.dash-header p{font-size:11px;color:rgba(255,255,255,0.65);margin-top:3px;}
+.dash-period{
+  display:flex;gap:6px;margin-top:12px;
+}
+.period-btn{
+  padding:5px 12px;border-radius:20px;font-size:10px;font-weight:700;
+  border:none;cursor:pointer;font-family:var(--font);transition:all 0.15s;
+}
+.period-btn.active-p{background:#fff;color:var(--primary);}
+.period-btn:not(.active-p){background:rgba(255,255,255,0.15);color:#fff;}
+
+.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 20px 0;}
+.dash-card{background:var(--neutral);border-radius:14px;padding:14px;}
+.dc-icon{font-size:20px;margin-bottom:8px;}
+.dc-n{font-size:22px;font-weight:800;color:var(--text-1);}
+.dc-l{font-size:10px;color:var(--text-2);margin-top:3px;}
+.dc-change{font-size:10px;font-weight:700;margin-top:4px;}
+.up{color:var(--success);}
+.dn{color:var(--danger);}
+
+.chart-section{padding:14px 20px 0;}
+.chart-title{font-size:13px;font-weight:700;color:var(--text-1);margin-bottom:12px;}
+.bar-chart{display:flex;align-items:flex-end;gap:6px;height:80px;background:var(--neutral);border-radius:14px;padding:12px 12px 0;}
+.bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:0;height:100%;}
+.bar-fill{width:100%;border-radius:4px 4px 0 0;transition:height 0.5s ease;}
+.bar-lbl{font-size:9px;color:var(--text-3);padding:4px 0;flex-shrink:0;}
+.bar-val{font-size:8px;color:var(--text-2);font-weight:600;margin-bottom:3px;}
+
+.category-list{padding:14px 20px 0;display:flex;flex-direction:column;gap:8px;}
+.cat-row{display:flex;align-items:center;gap:10px;}
+.cat-emoji{font-size:16px;flex-shrink:0;}
+.cat-name{font-size:12px;color:var(--text-1);flex-shrink:0;width:80px;}
+.cat-bar-bg{flex:1;height:6px;background:var(--border);border-radius:20px;}
+.cat-bar-fill{height:6px;border-radius:20px;}
+.cat-pct{font-size:10px;font-weight:700;color:var(--text-2);flex-shrink:0;width:30px;text-align:right;}
+
+/* ============================
+   MY REPORTS SCREEN
+   ============================ */
+.myreports-header{
+  background:var(--surface);padding:16px 20px 12px;
+  border-bottom:1px solid var(--border);flex-shrink:0;
+}
+.myreports-header h2{font-size:16px;font-weight:700;color:var(--text-1);}
+.myreports-header p{font-size:11px;color:var(--text-2);margin-top:2px;}
+
+.my-report-cards{padding:14px 20px;display:flex;flex-direction:column;gap:10px;}
+.mr-card{
+  background:var(--surface);border-radius:16px;border:1px solid var(--border);
+  padding:14px;cursor:pointer;transition:all 0.15s;
+}
+.mr-card:active{transform:scale(0.98);}
+.mr-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;}
+.mr-title{font-size:13px;font-weight:700;color:var(--text-1);}
+.mr-date{font-size:10px;color:var(--text-3);margin-top:2px;}
+.mr-progress-row{display:flex;align-items:center;gap:10px;}
+.mr-progress-bg{flex:1;height:5px;background:var(--neutral);border-radius:20px;}
+.mr-progress-fill{height:5px;border-radius:20px;transition:width 0.5s;}
+.mr-pct{font-size:10px;font-weight:700;color:var(--text-2);}
+
+/* ============================
+   PROFILE SCREEN
+   ============================ */
+.profile-hero{
+  background:linear-gradient(140deg,#1a1a2e,#2d2d5e);
+  padding:20px 20px 24px;flex-shrink:0;text-align:center;
+}
+.avatar-ring{
+  width:70px;height:70px;border-radius:50%;
+  background:linear-gradient(135deg,#1A6CF2,#18A86B);
+  display:flex;align-items:center;justify-content:center;
+  font-size:28px;font-weight:700;color:#fff;margin:0 auto 10px;
+}
+.profile-name{font-size:18px;font-weight:700;color:#fff;}
+.profile-loc{font-size:11px;color:rgba(255,255,255,0.6);margin-top:3px;}
+.profile-badges{display:flex;gap:8px;justify-content:center;margin-top:12px;}
+.p-badge{
+  background:rgba(255,255,255,0.1);border-radius:20px;
+  padding:5px 12px;font-size:10px;font-weight:700;color:#fff;
+}
+
+.profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:0;padding:0;}
+.ps-item{
+  padding:16px;text-align:center;border-right:1px solid var(--border);
+}
+.ps-item:last-child{border-right:none;}
+.ps-item .psn{font-size:18px;font-weight:800;color:var(--primary);}
+.ps-item .psl{font-size:10px;color:var(--text-2);margin-top:3px;}
+
+.profile-menu{padding:14px 20px;display:flex;flex-direction:column;gap:4px;}
+.pm-item{
+  display:flex;align-items:center;gap:14px;padding:12px 14px;
+  border-radius:12px;cursor:pointer;transition:all 0.15s;
+}
+.pm-item:active{background:var(--neutral);}
+.pm-icon{font-size:20px;flex-shrink:0;}
+.pm-label{font-size:13px;font-weight:600;color:var(--text-1);}
+.pm-arrow{margin-left:auto;font-size:16px;color:var(--text-3);}
+
+/* ============================
+   TOAST
+   ============================ */
+.toast{
+  position:absolute;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:#1a1a2e;color:#fff;padding:10px 20px;border-radius:100px;
+  font-size:12px;font-weight:600;white-space:nowrap;opacity:0;
+  transition:all 0.3s;pointer-events:none;z-index:999;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ============================
+   FAB (floating report btn)
+   ============================ */
+.global-fab{
+  position:absolute;bottom:74px;right:20px;
+  width:52px;height:52px;border-radius:50%;background:var(--primary);
+  display:flex;align-items:center;justify-content:center;font-size:24px;
+  box-shadow:0 4px 20px rgba(26,108,242,0.4);cursor:pointer;
+  transition:all 0.15s;z-index:50;border:none;color:#fff;
+}
+.global-fab:active{transform:scale(0.92);}
+.global-fab.fab-tap{animation:fabTap 0.2s ease;}
+.phone-shell[data-screen="map"] .global-fab{right:82px;}
+.phone-shell[data-screen="report"] .global-fab{opacity:0;pointer-events:none;transform:scale(0.92);}
+@keyframes fabTap{0%{transform:scale(1);}50%{transform:scale(0.92);}100%{transform:scale(1);}}
+
+/* ============================
+   EVIDENCE STEP — SEQUENTIAL FLOW
+   ============================ */
+.mic-btn-center{
+  width:80px;height:80px;border-radius:50%;background:var(--primary);
+  display:flex;align-items:center;justify-content:center;font-size:36px;
+  cursor:pointer;border:none;transition:all 0.2s;
+  box-shadow:0 4px 20px rgba(26,108,242,0.35);
+}
+.mic-btn-center.listening{
+  background:var(--danger);
+  animation:pulse-mic 1s ease-in-out infinite;
+}
+.mic-label{
+  margin-top:12px;font-size:14px;font-weight:700;color:var(--primary);
+  text-align:center;
+}
+.mic-sublabel{
+  margin-top:3px;font-size:11px;color:var(--text-3);text-align:center;
+}
+.photo-add-card{
+  border:2px dashed var(--border);border-radius:14px;padding:14px 16px;
+  display:flex;align-items:center;gap:14px;cursor:pointer;transition:all 0.15s;
+  background:var(--surface);
+}
+.photo-add-card:active{transform:scale(0.98);border-color:var(--primary);}
+.photo-add-card.has-photo{border-style:solid;border-color:var(--success);background:var(--success-soft);}
+
+/* ONBOARDING */
+.onboard-body{padding:18px 20px 24px;display:flex;flex-direction:column;gap:16px;}
+.onboard-title{font-size:22px;font-weight:800;color:var(--text-1);}
+.onboard-sub{font-size:12px;color:var(--text-2);line-height:1.5;margin-top:4px;}
+.onboard-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.onboard-option{
+  border:1px solid var(--border);background:var(--surface);border-radius:14px;
+  padding:12px;font-size:12px;font-weight:800;color:var(--text-1);
+  cursor:pointer;font-family:var(--font);text-align:left;
+}
+.onboard-option.selected{border-color:var(--primary);background:var(--primary-soft);color:var(--primary);}
+.onboard-next{width:100%;border:none;border-radius:14px;background:var(--primary);color:#fff;padding:13px;font-size:13px;font-weight:800;font-family:var(--font);cursor:pointer;}
+.onboard-next:disabled{opacity:0.45;cursor:not-allowed;}
+.phone-shell[data-screen="onboarding"] .global-fab{display:none;}
+</style>
+</head>
+<body>
+
+<div class="phone-shell" id="phoneShell" data-screen="onboarding">
+  <div class="notch"></div>
+  <div class="toast" id="toast"></div>
+  <div class="gov-strip"></div>
+  <div class="offline-banner" id="offlineBanner">📡 No internet — complaints saved locally, will sync when back online</div>
+  <div class="gov-header">
+    <div class="gov-emblem">🔵</div>
+    <div class="gov-text-block">
+      <div class="gov-title">Government of Karnataka</div>
+      <div class="gov-sub">Urban Development Department · Grievance System</div>
+    </div>
+    <div class="gov-satyameva">सत्यमेव जयते</div>
+  </div>
+
+  <!-- ===================== ONBOARDING ===================== -->
+  <div class="screen active" id="screen-onboarding">
+    <div class="statusbar">
+      <span>9:41</span>
+      <div class="sb-right"><span>📶</span><span style="font-size:13px">🔋</span></div>
+    </div>
+    <div class="scroll-body onboard-body">
+      <div>
+        <div class="onboard-title">Welcome to JanSaathi</div>
+        <div class="onboard-sub">Choose your language and state to personalize complaint updates.</div>
+      </div>
+      <div>
+        <div class="rs-title" style="padding:0;margin-bottom:8px;">Select language</div>
+        <div class="onboard-grid" id="languageOptions">
+          <button class="onboard-option" type="button" onclick="selectOnboardingLanguage('English', this)">English</button>
+          <button class="onboard-option" type="button" onclick="selectOnboardingLanguage('Hindi', this)">हिन्दी</button>
+          <button class="onboard-option" type="button" onclick="selectOnboardingLanguage('Kannada', this)">ಕನ್ನಡ</button>
+          <button class="onboard-option" type="button" onclick="selectOnboardingLanguage('Tamil', this)">தமிழ்</button>
+        </div>
+      </div>
+      <div>
+        <div class="rs-title" style="padding:0;margin-bottom:8px;">Select state</div>
+        <div class="onboard-grid" id="stateOptions">
+          <button class="onboard-option" type="button" onclick="selectOnboardingState('Karnataka', this)">Karnataka</button>
+          <button class="onboard-option" type="button" onclick="selectOnboardingState('Maharashtra', this)">Maharashtra</button>
+          <button class="onboard-option" type="button" onclick="selectOnboardingState('Tamil Nadu', this)">Tamil Nadu</button>
+          <button class="onboard-option" type="button" onclick="selectOnboardingState('Delhi', this)">Delhi</button>
+        </div>
+      </div>
+      <button class="onboard-next" id="onboardingContinueBtn" type="button" onclick="finishOnboarding()" disabled>Continue</button>
+    </div>
+  </div>
+
+  <!-- ===================== HOME ===================== -->
+  <div class="screen" id="screen-home">
+    <div class="statusbar">
+      <span>9:41</span>
+      <div class="sb-right">
+        <div class="sb-signal">
+          <div class="sb-bar" style="height:4px"></div>
+          <div class="sb-bar" style="height:7px"></div>
+          <div class="sb-bar" style="height:10px"></div>
+          <div class="sb-bar" style="height:13px"></div>
+        </div>
+        <span>📶</span><span style="font-size:13px">🔋</span>
+      </div>
+    </div>
+    <div class="scroll-body">
+      <div class="home-hero">
+        <div class="home-top">
+          <div>
+            <div class="home-greeting">नमस्ते 🙏 Good morning</div>
+            <div class="home-name">Anonymous Citizen</div>
+          </div>
+          <div class="notif-btn" id="homeNotifBtn" onclick="openNotifications()">🔔</div>
+        </div>
+        <div class="home-stats">
+          <div class="stat-pill"><div class="sn">14</div><div class="sl">Nearby Issues</div></div>
+          <div class="stat-pill"><div class="sn">87%</div><div class="sl">Resolved Rate</div></div>
+          <div class="stat-pill"><div class="sn">2.1k</div><div class="sl">Community</div></div>
+        </div>
+        <div class="impact-card">
+          <div class="impact-card-icon">🎉</div>
+          <div class="impact-card-text">You helped fix 3 issues this week 🎉</div>
+        </div>
+        <div class="report-cta" onclick="openReport()">
+          <div class="cta-icon">🚨</div>
+          <div class="cta-text">
+            <div class="ct1">Report an Issue</div>
+            <div class="ct2">Structured 3-step complaint flow</div>
+          </div>
+          <div class="cta-arrow">›</div>
+        </div>
+        <button class="ivr-inline-btn" type="button" onclick="startCallReport()">
+          <div class="iiv-icon">📞</div>
+          <div>
+            <div class="iiv-title">Report via Call</div>
+            <div class="iiv-sub">Dial 1800-XXX-XXXX</div>
+          </div>
+        </button>
+        <button class="ivr-inline-btn" type="button" onclick="openWhatsApp()" style="margin-top:6px;border-color:rgba(37,211,102,0.5);background:rgba(37,211,102,0.12);">
+          <div class="iiv-icon">💬</div>
+          <div>
+            <div class="iiv-title">Report via WhatsApp</div>
+            <div class="iiv-sub">Chat in Hindi, Kannada, English</div>
+          </div>
+        </button>
+      </div>
+
+      <div class="section-hd">
+        <h3>Issues Near You</h3>
+        <a onclick="goTo('map')">View Map →</a>
+      </div>
+      <div class="nearby-list" id="nearbyList">
+        <div class="nearby-item" onclick="goTo('status')">
+          <div class="nearby-emoji">🕳️</div>
+          <div class="nearby-info">
+            <div class="nearby-head">
+              <div class="ni1">Road pothole — MG Road</div>
+              <div class="trust-badge trust-high">⭐ 78%</div>
+            </div>
+            <div class="source-tag">📞 Call · 3 hrs ago</div>
+            <div class="ni2">0.4 km away</div>
+          </div>
+          <div class="status-badge badge-progress">In Progress</div>
+        </div>
+        <div class="nearby-item">
+          <div class="nearby-emoji">💡</div>
+          <div class="nearby-info">
+            <div class="nearby-head">
+              <div class="ni1">Broken streetlight — 5th Cross</div>
+              <div class="trust-badge trust-high">⭐ 83%</div>
+            </div>
+            <div class="source-tag">📱 App · 2 days ago</div>
+            <div class="ni2">1.1 km away</div>
+          </div>
+          <div class="status-badge badge-done">Fixed ✓</div>
+        </div>
+        <div class="nearby-item">
+          <div class="nearby-emoji">🗑️</div>
+          <div class="nearby-info">
+            <div class="nearby-head">
+              <div class="ni1">Garbage pile — Indiranagar</div>
+              <div class="trust-badge trust-low">⭐ 32%</div>
+            </div>
+            <div class="source-tag">📱 App · 5 hrs ago</div>
+            <div class="ni2">0.7 km away</div>
+          </div>
+          <div class="status-badge badge-open">Open</div>
+        </div>
+        <div class="nearby-item" onclick="goTo('community')">
+          <div class="nearby-emoji">💧</div>
+          <div class="nearby-info">
+            <div class="nearby-head">
+              <div class="ni1">Water pipe leaking — 7th Main</div>
+              <div class="trust-badge trust-mid">⭐ 64%</div>
+            </div>
+            <div class="source-tag">📞 Call · 1 day ago</div>
+            <div class="ni2">1.3 km away · Needs validation</div>
+          </div>
+          <div class="status-badge badge-open">Validate</div>
+        </div>
+      </div>
+
+      <div class="section-hd">
+        <h3>Quick Actions</h3>
+      </div>
+      <div class="quick-action-grid">
+        <div class="quick-action-card qa-primary" onclick="goTo('community')">
+          <div class="qa-icon">🌍</div>
+          <div class="qa-title" style="color:var(--primary);">Help verify &amp; speed up fixes</div>
+          <div class="qa-subtitle">Back trusted reports nearby</div>
+        </div>
+        <div class="quick-action-card qa-success" onclick="goTo('dashboard')">
+          <div class="qa-icon">📊</div>
+          <div class="qa-title" style="color:var(--success);">Dashboard</div>
+          <div class="qa-subtitle">City transparency</div>
+        </div>
+      </div>
+    </div>
+    <div class="nav-bar">
+      <div class="nav-item active" onclick="goTo('home')"><div class="ni">🏠</div><div class="nl" style="color:var(--primary)">Home</div></div>
+      <div class="nav-item" onclick="goTo('map')"><div class="ni">🗺️</div><div class="nl">Map</div></div>
+      <div class="nav-item" onclick="goTo('myreports')"><div class="ni">📋</div><div class="nl">My Reports</div></div>
+      <div class="nav-item" onclick="goTo('profile')"><div class="ni">👤</div><div class="nl">Profile</div></div>
+    </div>
+  </div>
+
+  <!-- ===================== MAP ===================== -->
+  <div class="screen" id="screen-map">
+    <div class="statusbar"><span>9:41</span><div class="sb-right"><span style="font-size:13px">🔋</span></div></div>
+    <div class="map-header">
+      <h2>Issue Map — Bengaluru</h2>
+      <p>Tap a pin to see details</p>
+    </div>
+    <div class="map-filters">
+      <div class="filter-chip active" onclick="filterMap(this,'all')">All Issues</div>
+      <div class="filter-chip" onclick="filterMap(this,'open')">🔴 Open</div>
+      <div class="filter-chip" onclick="filterMap(this,'progress')">🔵 In Progress</div>
+      <div class="filter-chip" onclick="filterMap(this,'done')">🟢 Resolved</div>
+      <div class="filter-chip" onclick="filterMap(this,'road')">🚧 Road</div>
+      <div class="filter-chip" onclick="filterMap(this,'water')">💧 Water</div>
+    </div>
+    <div class="map-canvas" id="mapCanvas">
+      <!-- Leaflet map fills this div -->
+      <div id="leafletMap"></div>
+
+      <!-- Legend -->
+      <div class="map-legend" style="z-index:999;">
+        <div class="legend-row"><div class="legend-dot" style="background:#E8A020"></div>Open</div>
+        <div class="legend-row"><div class="legend-dot" style="background:#1A6CF2"></div>In Progress</div>
+        <div class="legend-row"><div class="legend-dot" style="background:#18A86B"></div>Resolved</div>
+        <div class="legend-row"><div class="legend-dot" style="background:#1A6CF2;border:2px solid #fff;box-shadow:0 0 0 2px #1A6CF2;border-radius:50%;"></div>You</div>
+      </div>
+
+      <!-- FAB -->
+      <div class="map-fab" onclick="openReport()" style="z-index:999;">🚨</div>
+
+      <!-- Issue Bottom Sheet -->
+      <div class="map-issue-sheet" id="mapSheet" style="z-index:1000;">
+        <div class="sheet-handle" onclick="hideMapSheet()"></div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+          <div>
+            <div style="font-size:14px;font-weight:700;color:var(--text-1);" id="sheetTitle">Pothole on MG Road</div>
+            <div style="font-size:11px;color:var(--text-3);margin-top:2px;" id="sheetMeta">Road · 3 hrs ago</div>
+          </div>
+          <div class="status-badge badge-open" id="sheetStatus">Open</div>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <div style="flex:1;background:var(--neutral);border-radius:10px;padding:8px;text-align:center;">
+            <div style="font-size:16px;font-weight:700;color:var(--text-1);" id="sheetConf">12</div>
+            <div style="font-size:9px;color:var(--text-3);">Confirmations</div>
+          </div>
+          <div style="flex:1;background:var(--neutral);border-radius:10px;padding:8px;text-align:center;">
+            <div style="font-size:16px;font-weight:700;color:var(--text-1);" id="sheetDist">0.4 km</div>
+            <div style="font-size:9px;color:var(--text-3);">away</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="vote-btn confirm-btn" style="flex:1;border-radius:10px;" onclick="showToast('✅ Confirmed! +5 Trust Points');hideMapSheet()">✅ Confirm</button>
+          <button onclick="goTo('status');hideMapSheet();" style="flex:1;border-radius:10px;background:var(--primary);color:#fff;border:none;padding:10px;font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font);">View Details →</button>
+        </div>
+      </div>
+    </div>
+    <div class="nav-bar">
+      <div class="nav-item" onclick="goTo('home')"><div class="ni">🏠</div><div class="nl">Home</div></div>
+      <div class="nav-item active" onclick="goTo('map')"><div class="ni">🗺️</div><div class="nl" style="color:var(--primary)">Map</div></div>
+      <div class="nav-item" onclick="goTo('myreports')"><div class="ni">📋</div><div class="nl">My Reports</div></div>
+      <div class="nav-item" onclick="goTo('profile')"><div class="ni">👤</div><div class="nl">Profile</div></div>
+    </div>
+  </div>
+
+  <!-- ===================== REPORT ===================== -->
+  <div class="screen" id="screen-report">
+    <div class="statusbar"><span>9:42</span><div class="sb-right"><span style="font-size:13px">🔋</span></div></div>
+    <div class="report-header">
+      <div class="back-btn" onclick="goTo('home')">←</div>
+      <h2 id="reportScreenTitle">Start Complaint</h2>
+    </div>
+    <div style="padding:14px 20px 4px;">
+      <div class="step-indicator" id="stepIndicator">
+        <div class="step-dot active" id="step1">1</div>
+        <div class="step-line" id="line1"></div>
+        <div class="step-dot" id="step2">2</div>
+        <div class="step-line" id="line2"></div>
+        <div class="step-dot" id="step3">3</div>
+      </div>
+    </div>
+
+    <!-- Step 1: Category -->
+    <div id="reportStep1" class="report-step">
+      <div class="report-step-scroll">
+        <div class="report-section" style="padding-top:8px;">
+          <div class="rs-title">Select complaint category</div>
+          <div class="rs-sub">Choose the civic issue you want to report</div>
+          <div class="category-grid">
+            <div class="category-card active-cat" data-category="road" onclick="selectCategory('road')"><div class="category-icon">🚧</div><div class="category-title">Road</div><div class="category-meta">Potholes, broken roads, unsafe patches</div></div>
+            <div class="category-card" data-category="water" onclick="selectCategory('water')"><div class="category-icon">💧</div><div class="category-title">Water</div><div class="category-meta">Leakage, supply issues, burst pipes</div></div>
+            <div class="category-card" data-category="electricity" onclick="selectCategory('electricity')"><div class="category-icon">⚡</div><div class="category-title">Electricity</div><div class="category-meta">Power cuts, unsafe wires, poles</div></div>
+            <div class="category-card" data-category="garbage" onclick="selectCategory('garbage')"><div class="category-icon">🗑️</div><div class="category-title">Garbage</div><div class="category-meta">Overflowing bins, missed collection</div></div>
+            <div class="category-card" data-category="drainage" onclick="selectCategory('drainage')"><div class="category-icon">🌊</div><div class="category-title">Drainage</div><div class="category-meta">Sewage overflow, blocked drain</div></div>
+            <div class="category-card" data-category="streetlight" onclick="selectCategory('streetlight')"><div class="category-icon">💡</div><div class="category-title">Streetlight</div><div class="category-meta">Dark roads, broken lights, safety risk</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="report-footer">
+        <button class="next-btn" onclick="continueFromCategory()">Next →</button>
+      </div>
+    </div>
+
+    <!-- Step 2: Evidence -->
+    <div id="reportStep2" class="report-step">
+      <div class="report-step-scroll">
+
+        <!-- STAGE A: Voice recording (always shown) -->
+        <div id="evidenceStageA" style="padding-top:14px;">
+          <div class="report-section" style="padding-bottom:10px;">
+            <div class="rs-title">🎙️ Describe the issue</div>
+            <div class="rs-sub">Speak your complaint — in Hindi, Kannada, or English</div>
+          </div>
+
+          <!-- Big central mic -->
+          <div style="display:flex;flex-direction:column;align-items:center;padding:16px 20px 8px;">
+            <button class="mic-btn-center" id="micBtnBig" onclick="toggleSTT()">🎙️</button>
+            <div class="mic-label" id="sttStatus">Tap to speak</div>
+            <div class="mic-sublabel" id="sttHint">Works in Hindi · Kannada · English</div>
+            <div class="stt-waves" id="sttWaves" style="margin-top:10px;">
+              <div class="stt-wave" id="sw1"></div>
+              <div class="stt-wave" id="sw2"></div>
+              <div class="stt-wave" id="sw3"></div>
+              <div class="stt-wave" id="sw4"></div>
+              <div class="stt-wave" id="sw5"></div>
+            </div>
+          </div>
+
+          <!-- Live transcript -->
+          <div class="stt-transcript-box" id="sttTranscriptBox" style="margin:0 20px;">
+            <span id="sttFinal"></span><span class="interim" id="sttInterim"></span>
+          </div>
+          <div class="stt-no-support" id="sttNoSupport" style="margin:8px 20px 0;"></div>
+
+          <!-- Re-record / confirm row — shown after something is recorded -->
+          <div id="sttActions" style="display:none;padding:10px 20px 0;gap:8px;display:none;flex-direction:row;">
+            <button class="stt-clear-btn" onclick="clearSTT()">🔄 Re-record</button>
+            <button class="stt-done-btn" id="sttDoneBtn" onclick="unlockPhotoStage()">Done ✓</button>
+          </div>
+        </div>
+
+        <!-- STAGE B: Photo add-on (unlocks after voice is saved) -->
+        <div id="evidenceStageB" style="display:none;padding:14px 20px 0;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+            <div style="flex:1;height:1px;background:var(--border);"></div>
+            <span style="font-size:10px;font-weight:700;color:var(--text-3);white-space:nowrap;">OPTIONAL — ADD PHOTO</span>
+            <div style="flex:1;height:1px;background:var(--border);"></div>
+          </div>
+          <div class="photo-add-card" id="photoAddCard" onclick="triggerPhotoAdd()">
+            <div style="font-size:28px;">📸</div>
+            <div>
+              <div style="font-size:13px;font-weight:700;color:var(--text-1);">Add a Photo or Video</div>
+              <div style="font-size:11px;color:var(--text-2);margin-top:2px;">Tap to open camera or choose from gallery</div>
+            </div>
+            <div style="margin-left:auto;font-size:18px;color:var(--text-3);">+</div>
+          </div>
+          <!-- Photo preview (shown after selection) -->
+          <div id="photoPreview" style="display:none;margin-top:10px;position:relative;">
+            <img id="photoPreviewImg" style="width:100%;border-radius:12px;max-height:160px;object-fit:cover;" />
+            <button onclick="removePhoto()" style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,0.5);color:#fff;border:none;border-radius:50%;width:26px;height:26px;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;">✕</button>
+            <div style="margin-top:6px;font-size:11px;color:var(--success);font-weight:600;">✅ Photo added — will strengthen your complaint</div>
+          </div>
+          <input type="file" id="photoInput" accept="image/*,video/*" capture="environment" style="display:none;" onchange="handlePhotoSelect(event)" />
+          <div style="margin-top:10px;background:var(--primary-soft);border-radius:10px;padding:10px 12px;font-size:11px;color:var(--primary);line-height:1.5;">
+            💡 Complaints with photos get resolved <strong>2× faster</strong> — but it's optional
+          </div>
+        </div>
+
+      </div>
+      <div class="report-footer">
+        <button class="next-btn" id="evidenceNextBtn" onclick="continueFromEvidence()" style="opacity:0.45;pointer-events:none;">Next →</button>
+        <button class="report-back-btn" onclick="reportNext(1)">← Back</button>
+      </div>
+    </div>
+
+    <!-- Step 3: Privacy + Submit -->
+    <div id="reportStep3" class="report-step">
+      <div class="report-step-scroll">
+        <div class="report-section" style="padding-top:14px;padding-bottom:10px;">
+          <div class="rs-title">Privacy & Submit</div>
+          <div class="rs-sub">Choose privacy and send your complaint</div>
+        </div>
+        <div class="priv-options" style="padding-top:0;">
+          <div class="priv-opt" id="priv-public" onclick="selectPrivacy('public')">
+            <div class="priv-icon-box">🌍</div>
+            <div class="priv-text"><div class="pt1">Public Report</div><div class="pt2">Issue visible to community, identity hidden</div></div>
+            <div class="priv-radio"></div>
+          </div>
+          <div class="priv-opt sel" id="priv-anon" onclick="selectPrivacy('anon')">
+            <div class="priv-icon-box">🕵️</div>
+            <div class="priv-text"><div class="pt1">Anonymous</div><div class="pt2">Report shared, your identity hidden</div></div>
+            <div class="priv-radio"></div>
+          </div>
+          <div class="priv-opt" id="priv-proxy" onclick="selectPrivacy('proxy')">
+            <div class="priv-icon-box">🤝</div>
+            <div class="priv-text"><div class="pt1">Proxy Report</div><div class="pt2">A trusted volunteer submits on your behalf</div></div>
+            <div class="priv-radio"></div>
+          </div>
+        </div>
+        <div class="shield-note">
+          <span>🛡️</span>
+          <p>All reports are end-to-end encrypted. Your identity is safe regardless of your choice.</p>
+        </div>
+        <div style="margin:0 20px;background:var(--neutral);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <span style="font-size:28px;" id="reviewIcon">🚧</span>
+            <div>
+              <div style="font-size:13px;font-weight:700;color:var(--text-1);" id="reviewTitle">Road pothole near bus stop</div>
+              <div style="font-size:10px;color:var(--text-3);" id="reviewCategory">Category: Road</div>
+            </div>
+          </div>
+          <div class="review-list">
+            <div class="review-row"><span class="review-label">📍 Location</span><span class="review-value" id="reviewLocation">Detecting your location...</span></div>
+            <div class="review-row"><span class="review-label">📱 Source</span><span class="review-value" id="reviewChannel">App</span></div>
+            <div class="review-row"><span class="review-label">🔐 Privacy</span><span class="review-value" id="reviewPrivacy">Anonymous</span></div>
+            <div class="review-row"><span class="review-label">📎 Evidence</span><span class="review-value" id="reviewEvidence">Voice input</span></div>
+          </div>
+        </div>
+        <div style="margin:12px 20px 0;background:var(--primary-soft);border-radius:12px;padding:12px 14px;font-size:11px;color:var(--primary);line-height:1.5;" id="reviewHint">
+          ⚡ Your report will be sent to local civic teams and shared with nearby community members for validation.
+        </div>
+      </div>
+      <div class="report-footer">
+        <button class="next-btn" onclick="submitReport()">🚀 Submit Report</button>
+        <button class="report-back-btn" onclick="reportNext(2)">← Back</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== STATUS ===================== -->
+  <div class="screen" id="screen-status">
+    <div class="statusbar" style="background:linear-gradient(140deg,#1A6CF2,#0F4DB8);"><span style="color:#fff">9:44</span><div class="sb-right"><span style="font-size:13px;color:#fff">🔋</span></div></div>
+    <div class="status-scroll">
+      <div class="status-hero">
+        <div class="sh-top">
+          <div>
+            <h2>Your Complaint</h2>
+            <div class="sh-id">ID: #GRV-2024-00847</div>
+          </div>
+          <div class="share-btn">Share ↗</div>
+        </div>
+        <div class="trust-card-inner">
+          <div class="trust-row">
+            <div class="trust-lbl">Your Trust Score</div>
+            <div class="trust-badge-pill">⭐ Verified Reporter</div>
+          </div>
+          <div class="trust-score-big">78 <span>/ 100</span></div>
+          <div class="trust-progress"><div class="trust-fill"></div></div>
+        </div>
+      </div>
+
+      <div style="margin:16px 20px;background:var(--neutral);border-radius:14px;padding:14px;">
+        <div style="font-size:12px;font-weight:700;color:var(--text-1);margin-bottom:6px;">🕳️ Road pothole near bus stop — MG Road</div>
+        <div style="font-size:11px;color:var(--text-2);line-height:1.5;">Large pothole causing vehicle damage. Reported anonymously with voice + photo evidence.</div>
+        <div id="statusProofInfo" style="font-size:10px;color:var(--text-3);margin-top:8px;">📎 Proof: Not uploaded</div>
+        <div style="margin-top:10px;display:flex;gap:8px;">
+          <div class="status-badge badge-progress">In Progress</div>
+          <div style="font-size:10px;color:var(--text-3);align-self:center;">BBMP assigned · Est. 2 days</div>
+        </div>
+      </div>
+
+      <div class="timeline-section">
+        <div class="ts-title">Progress Timeline</div>
+        <div class="tl-item">
+          <div class="tl-left"><div class="tl-dot done">✓</div><div class="tl-line done"></div></div>
+          <div class="tl-content">
+            <div class="tc1">Submitted</div>
+            <div class="tc2">Today, 6:32 AM</div>
+            <div class="tc3">Report received with voice + photo evidence.</div>
+          </div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-left"><div class="tl-dot done">✓</div><div class="tl-line done"></div></div>
+          <div class="tl-content">
+            <div class="tc1">Community Verified</div>
+            <div class="tc2">Today, 7:15 AM</div>
+            <div class="tc3">12 neighbours confirmed this issue. AI confidence: 94%.</div>
+          </div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-left"><div class="tl-dot active">→</div><div class="tl-line"></div></div>
+          <div class="tl-content">
+            <div class="tc1">In Progress</div>
+            <div class="tc2">Today, 9:00 AM · BBMP Ward 42</div>
+            <div class="tc3">Engineer Ramesh K. assigned. Work order #WO-2024-4821 issued.</div>
+          </div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-left"><div class="tl-dot pending">4</div></div>
+          <div class="tl-content">
+            <div class="tc1">Resolved</div>
+            <div class="tc2" style="color:var(--text-3);">Pending — Est. completion in 2 days</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin:0 20px 20px;display:flex;gap:10px;">
+        <button onclick="showToast('📢 Update shared!')" style="flex:1;border-radius:12px;background:var(--primary-soft);color:var(--primary);border:none;padding:12px;font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font);">Share Update</button>
+        <button onclick="goTo('community')" style="flex:1;border-radius:12px;background:var(--success-soft);color:var(--success);border:none;padding:12px;font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font);">Validate Others</button>
+      </div>
+    </div>
+    <div class="nav-bar">
+      <div class="nav-item" onclick="goTo('home')"><div class="ni">🏠</div><div class="nl">Home</div></div>
+      <div class="nav-item" onclick="goTo('map')"><div class="ni">🗺️</div><div class="nl">Map</div></div>
+      <div class="nav-item active" onclick="goTo('myreports')"><div class="ni">📋</div><div class="nl" style="color:var(--primary)">My Reports</div></div>
+      <div class="nav-item" onclick="goTo('profile')"><div class="ni">👤</div><div class="nl">Profile</div></div>
+    </div>
+  </div>
+
+  <!-- ===================== COMMUNITY ===================== -->
+  <div class="screen" id="screen-community">
+    <div class="statusbar"><span>9:45</span><div class="sb-right"><span style="font-size:13px">🔋</span></div></div>
+    <div class="community-header">
+      <h2>Validate Nearby Issues</h2>
+      <p>Your confirmation helps fast-track fixes</p>
+      <div class="ch-stats">
+        <div class="ch-stat"><div class="csn">47</div><div class="csl">Your validations</div></div>
+        <div class="ch-stat"><div class="csn">320</div><div class="csl">Points earned</div></div>
+        <div class="ch-stat"><div class="csn">12</div><div class="csl">Pending nearby</div></div>
+      </div>
+    </div>
+    <div class="scroll-body">
+      <div class="complaint-cards" id="communityComplaintCards">
+        <div class="c-card">
+          <div class="cc-img">🕳️</div>
+          <div class="cc-body">
+            <div class="cc-row1">
+              <div class="cc-tag tag-road">🚧 Road</div>
+              <div class="cc-dist">📍 0.4 km</div>
+            </div>
+            <div class="cc-head">
+              <div class="cc-title">Large pothole near BMTC bus stop</div>
+              <div class="trust-badge trust-high">⭐ 78%</div>
+            </div>
+            <div class="source-tag">📞 Call · 3 hrs ago</div>
+            <div class="cc-desc">Causing vehicle damage, especially for two-wheelers during morning commute on MG Road.</div>
+            <div class="cc-reporter"><div class="reporter-avatar">A</div><div class="reporter-name">Anonymous reporter</div></div>
+            <div class="cc-votes">
+              <button class="vote-btn confirm-btn" id="v1-yes" onclick="vote('v1','yes')">✅ Confirm (12)</button>
+              <button class="vote-btn deny-btn" id="v1-no" onclick="vote('v1','no')">❌ Not Fixed (2)</button>
+            </div>
+          </div>
+        </div>
+        <div class="c-card">
+          <div class="cc-img">💧</div>
+          <div class="cc-body">
+            <div class="cc-row1">
+              <div class="cc-tag tag-water">💧 Water</div>
+              <div class="cc-dist">📍 1.1 km</div>
+            </div>
+            <div class="cc-head">
+              <div class="cc-title">Pipe burst causing waterlogging — 7th Main</div>
+              <div class="trust-badge trust-mid">⭐ 64%</div>
+            </div>
+            <div class="source-tag">📞 Call · 1 day ago</div>
+            <div class="cc-desc">Continuous water wastage for 2 days. Street has become muddy and impassable.</div>
+            <div class="cc-reporter"><div class="reporter-avatar">P</div><div class="reporter-name">Proxy reporter</div></div>
+            <div class="cc-votes">
+              <button class="vote-btn confirm-btn" id="v2-yes" onclick="vote('v2','yes')">✅ Confirm (8)</button>
+              <button class="vote-btn deny-btn" id="v2-no" onclick="vote('v2','no')">❌ Not Fixed (1)</button>
+            </div>
+          </div>
+        </div>
+        <div class="c-card">
+          <div class="cc-img">🗑️</div>
+          <div class="cc-body">
+            <div class="cc-row1">
+              <div class="cc-tag tag-sanit">🗑️ Sanitation</div>
+              <div class="cc-dist">📍 0.7 km</div>
+            </div>
+            <div class="cc-head">
+              <div class="cc-title">Overflowing garbage — Indiranagar 5th Cross</div>
+              <div class="trust-badge trust-low">⭐ 32%</div>
+            </div>
+            <div class="source-tag">📱 App · 5 hrs ago</div>
+            <div class="cc-desc">BBMP collection truck hasn't come in 5 days. Garbage spilling onto road.</div>
+            <div class="cc-reporter"><div class="reporter-avatar">A</div><div class="reporter-name">Anonymous reporter</div></div>
+            <div class="cc-votes">
+              <button class="vote-btn confirm-btn" id="v3-yes" onclick="vote('v3','yes')">✅ Confirm (5)</button>
+              <button class="vote-btn deny-btn" id="v3-no" onclick="vote('v3','no')">❌ Not Fixed (0)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="earn-note">Each validation earns you 🌟 Trust Points · Making Bengaluru better!</div>
+    </div>
+    <div class="nav-bar">
+      <div class="nav-item" onclick="goTo('home')"><div class="ni">🏠</div><div class="nl">Home</div></div>
+      <div class="nav-item" onclick="goTo('map')"><div class="ni">🗺️</div><div class="nl">Map</div></div>
+      <div class="nav-item" onclick="goTo('myreports')"><div class="ni">📋</div><div class="nl">My Reports</div></div>
+      <div class="nav-item" onclick="goTo('profile')"><div class="ni">👤</div><div class="nl">Profile</div></div>
+    </div>
+  </div>
+
+  <!-- ===================== DASHBOARD ===================== -->
+  <div class="screen" id="screen-dashboard">
+    <div class="statusbar" style="background:linear-gradient(140deg,#0F4DB8,#1A6CF2);"><span style="color:#fff">9:46</span><div class="sb-right"><span style="font-size:13px;color:#fff">🔋</span></div></div>
+    <div class="admin-toggle-bar">
+      <button class="atb-btn atb-active" id="atbCitizen" onclick="setDashView('citizen')">👤 Citizen View</button>
+      <button class="atb-btn" id="atbOfficial" onclick="setDashView('official')">🏛️ Official View</button>
+    </div>
+    <!-- Admin view panel -->
+    <div class="admin-view" id="adminView">
+      <div style="font-size:12px;font-weight:700;color:var(--text-1);padding:4px 0 2px;">Pending Assignments</div>
+      <div class="admin-complaint-row">
+        <div class="acr-left">
+          <div class="acr-title">🕳️ Pothole on MG Road</div>
+          <div class="acr-meta">Road · Open · 3 hrs ago · 12 confirmations</div>
+        </div>
+        <button class="acr-assign" onclick="showToast('✅ Assigned to Ward 42 Engineer')">Assign</button>
+      </div>
+      <div class="admin-complaint-row">
+        <div class="acr-left">
+          <div class="acr-title">💧 Pipe burst — 7th Main</div>
+          <div class="acr-meta">Water · Open · 1 day ago · 8 confirmations</div>
+        </div>
+        <button class="acr-assign" onclick="showToast('✅ Escalated to BWSSB')">Assign</button>
+      </div>
+      <div class="admin-complaint-row">
+        <div class="acr-left">
+          <div class="acr-title">🗑️ Garbage overflow — Indiranagar</div>
+          <div class="acr-meta">Sanitation · Open · 5 hrs ago · 5 confirmations</div>
+        </div>
+        <button class="acr-assign" onclick="showToast('✅ BBMP collection scheduled')">Assign</button>
+      </div>
+      <div style="background:var(--warning-soft);border-radius:12px;padding:10px 12px;font-size:11px;color:var(--warning);font-weight:600;">
+        ⚠️ 3 complaints unassigned for &gt;24 hrs — escalation required
+      </div>
+    </div>
+    <div class="scroll-body" id="citizenDashBody">
+      <div class="dash-header">
+        <h2>Transparency Dashboard</h2>
+        <p>Bengaluru civic data · Live</p>
+        <div class="dash-period">
+          <button class="period-btn active-p" onclick="setPeriod(this)">This Week</button>
+          <button class="period-btn" onclick="setPeriod(this)">This Month</button>
+          <button class="period-btn" onclick="setPeriod(this)">All Time</button>
+        </div>
+      </div>
+      <div class="dash-grid">
+        <div class="dash-card"><div class="dc-icon">📋</div><div class="dc-n" id="dashTotalComplaints">2,418</div><div class="dc-l">Total Complaints</div><div class="dc-change up">↑ 12% this week</div></div>
+        <div class="dash-card"><div class="dc-icon">✅</div><div class="dc-n" id="dashResolvedRate">87%</div><div class="dc-l">Resolution Rate</div><div class="dc-change up">↑ 3% vs last week</div></div>
+        <div class="dash-card"><div class="dc-icon">⚡</div><div class="dc-n" id="dashActiveIssues">214</div><div class="dc-l">Active Issues</div><div class="dc-change dn">↓ 8 since yesterday</div></div>
+        <div class="dash-card"><div class="dc-icon">⏱</div><div class="dc-n" id="dashOverdueCount">2.3d</div><div class="dc-l">Overdue Issues</div><div class="dc-change up">Needs escalation</div></div>
+      </div>
+
+      <div class="chart-section">
+        <div class="chart-title">Weekly Complaints (April 2026)</div>
+        <div class="bar-chart">
+          <div class="bar-wrap"><div style="flex:1"></div><div class="bar-val">42</div><div class="bar-fill" style="height:55%;background:var(--primary-soft);"></div><div class="bar-lbl">Mon</div></div>
+          <div class="bar-wrap"><div style="flex:1"></div><div class="bar-val">58</div><div class="bar-fill" style="height:72%;background:var(--primary-soft);"></div><div class="bar-lbl">Tue</div></div>
+          <div class="bar-wrap"><div style="flex:1"></div><div class="bar-val">38</div><div class="bar-fill" style="height:47%;background:var(--primary-soft);"></div><div class="bar-lbl">Wed</div></div>
+          <div class="bar-wrap"><div style="flex:1"></div><div class="bar-val">65</div><div class="bar-fill" style="height:81%;background:var(--primary);"></div><div class="bar-lbl">Thu</div></div>
+          <div class="bar-wrap"><div style="flex:1"></div><div class="bar-val">51</div><div class="bar-fill" style="height:64%;background:var(--primary-soft);"></div><div class="bar-lbl">Fri</div></div>
+          <div class="bar-wrap"><div style="flex:1"></div><div class="bar-val">73</div><div class="bar-fill" style="height:91%;background:var(--primary-soft);"></div><div class="bar-lbl">Sat</div></div>
+          <div class="bar-wrap"><div style="flex:1"></div><div class="bar-val">44</div><div class="bar-fill" style="height:55%;background:var(--primary-soft);"></div><div class="bar-lbl">Sun</div></div>
+        </div>
+      </div>
+
+      <div class="chart-section" style="padding-bottom:0;">
+        <div class="chart-title">Issues by Category</div>
+        <div class="category-list">
+          <div class="cat-row"><div class="cat-emoji">🚧</div><div class="cat-name">Road</div><div class="cat-bar-bg"><div class="cat-bar-fill" style="width:78%;background:var(--warning);"></div></div><div class="cat-pct">78%</div></div>
+          <div class="cat-row"><div class="cat-emoji">💧</div><div class="cat-name">Water</div><div class="cat-bar-bg"><div class="cat-bar-fill" style="width:54%;background:var(--primary);"></div></div><div class="cat-pct">54%</div></div>
+          <div class="cat-row"><div class="cat-emoji">🗑️</div><div class="cat-name">Sanitation</div><div class="cat-bar-bg"><div class="cat-bar-fill" style="width:43%;background:var(--danger);"></div></div><div class="cat-pct">43%</div></div>
+          <div class="cat-row"><div class="cat-emoji">💡</div><div class="cat-name">Electricity</div><div class="cat-bar-bg"><div class="cat-bar-fill" style="width:29%;background:var(--success);"></div></div><div class="cat-pct">29%</div></div>
+          <div class="cat-row"><div class="cat-emoji">🌿</div><div class="cat-name">Parks</div><div class="cat-bar-bg"><div class="cat-bar-fill" style="width:15%;background:#18A86B;"></div></div><div class="cat-pct">15%</div></div>
+        </div>
+      </div>
+
+      <div style="margin:16px 20px;background:var(--success-soft);border-radius:14px;padding:14px;">
+        <div style="font-size:12px;font-weight:700;color:var(--success);margin-bottom:4px;">🏆 Top Ward This Month</div>
+        <div style="font-size:13px;font-weight:700;color:var(--text-1);">Ward 42 — Indiranagar</div>
+        <div style="font-size:11px;color:var(--text-2);margin-top:3px;">97% resolution rate · 2.1 day avg response</div>
+      </div>
+      <div style="height:20px;"></div>
+    </div><!-- /citizenDashBody -->
+    <div class="nav-bar">
+      <div class="nav-item" onclick="goTo('home')"><div class="ni">🏠</div><div class="nl">Home</div></div>
+      <div class="nav-item" onclick="goTo('map')"><div class="ni">🗺️</div><div class="nl">Map</div></div>
+      <div class="nav-item" onclick="goTo('myreports')"><div class="ni">📋</div><div class="nl">My Reports</div></div>
+      <div class="nav-item" onclick="goTo('profile')"><div class="ni">👤</div><div class="nl">Profile</div></div>
+    </div>
+  </div>
+
+  <!-- ===================== MY REPORTS ===================== -->
+  <div class="screen" id="screen-myreports">
+    <div class="statusbar"><span>9:47</span><div class="sb-right"><span style="font-size:13px">🔋</span></div></div>
+    <div class="myreports-header">
+      <h2>My Reports</h2>
+      <p>Track all your submitted complaints</p>
+    </div>
+    <div class="scroll-body">
+      <div class="my-report-cards" id="myReportCards">
+        <div class="mr-card" onclick="goTo('status')">
+          <div class="mr-top">
+            <div>
+              <div class="mr-title">🕳️ Road pothole — MG Road</div>
+              <div class="mr-date">📞 Call · Submitted today · Anonymous</div>
+            </div>
+            <div class="status-badge badge-progress">In Progress</div>
+          </div>
+          <div class="mr-progress-row">
+            <div class="mr-progress-bg"><div class="mr-progress-fill" style="width:60%;background:var(--primary);"></div></div>
+            <div class="mr-pct">60%</div>
+          </div>
+        </div>
+        <div class="mr-card">
+          <div class="mr-top">
+            <div>
+              <div class="mr-title">💡 Broken streetlight — 5th Cross</div>
+              <div class="mr-date">📱 App · 2 days ago · Public</div>
+            </div>
+            <div class="status-badge badge-done">Resolved ✓</div>
+          </div>
+          <div class="mr-progress-row">
+            <div class="mr-progress-bg"><div class="mr-progress-fill" style="width:100%;background:var(--success);"></div></div>
+            <div class="mr-pct" style="color:var(--success);">Done</div>
+          </div>
+        </div>
+        <div class="mr-card">
+          <div class="mr-top">
+            <div>
+              <div class="mr-title">🗑️ Garbage overflow — 3rd Block</div>
+              <div class="mr-date">📞 Call · 5 days ago · Anonymous</div>
+            </div>
+            <div class="status-badge badge-open">Submitted</div>
+          </div>
+          <div class="mr-progress-row">
+            <div class="mr-progress-bg"><div class="mr-progress-fill" style="width:25%;background:var(--warning);"></div></div>
+            <div class="mr-pct">25%</div>
+          </div>
+        </div>
+        <div class="mr-card">
+          <div class="mr-top">
+            <div>
+              <div class="mr-title">💧 Water leakage — 12th Main</div>
+              <div class="mr-date">📱 App · 1 week ago · Proxy</div>
+            </div>
+            <div class="status-badge badge-done">Resolved ✓</div>
+          </div>
+          <div class="mr-progress-row">
+            <div class="mr-progress-bg"><div class="mr-progress-fill" style="width:100%;background:var(--success);"></div></div>
+            <div class="mr-pct" style="color:var(--success);">Done</div>
+          </div>
+        </div>
+      </div>
+      <div style="text-align:center;padding:10px 0 20px;">
+        <button onclick="openReport()" style="background:var(--primary);color:#fff;border:none;padding:12px 28px;border-radius:100px;font-size:13px;font-weight:700;cursor:pointer;font-family:var(--font);">+ New Report</button>
+      </div>
+    </div>
+    <div class="nav-bar">
+      <div class="nav-item" onclick="goTo('home')"><div class="ni">🏠</div><div class="nl">Home</div></div>
+      <div class="nav-item" onclick="goTo('map')"><div class="ni">🗺️</div><div class="nl">Map</div></div>
+      <div class="nav-item active" onclick="goTo('myreports')"><div class="ni">📋</div><div class="nl" style="color:var(--primary)">My Reports</div></div>
+      <div class="nav-item" onclick="goTo('profile')"><div class="ni">👤</div><div class="nl">Profile</div></div>
+    </div>
+  </div>
+
+  <!-- ===================== PROFILE ===================== -->
+  <div class="screen" id="screen-profile">
+    <div class="statusbar" style="background:#1a1a2e;"><span style="color:#fff">9:48</span><div class="sb-right"><span style="font-size:13px;color:#fff">🔋</span></div></div>
+    <div class="scroll-body">
+      <div class="profile-hero">
+        <div class="avatar-ring">AN</div>
+        <div class="profile-name">Anonymous User</div>
+        <div class="profile-loc">Identity and exact location hidden</div>
+        <div class="profile-badges">
+          <div class="p-badge">⭐ Verified Reporter</div>
+          <div class="p-badge">🏆 Top Validator</div>
+        </div>
+      </div>
+      <div style="border-bottom:1px solid var(--border);">
+        <div class="profile-stats">
+          <div class="ps-item"><div class="psn">12</div><div class="psl">Reports filed</div></div>
+          <div class="ps-item"><div class="psn">47</div><div class="psl">Validations</div></div>
+          <div class="ps-item"><div class="psn">78</div><div class="psl">Trust Score</div></div>
+        </div>
+      </div>
+      <div style="padding:14px 20px;background:var(--primary-soft);margin:14px 20px;border-radius:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <div style="font-size:12px;font-weight:700;color:var(--primary);">Trust Score Progress</div>
+          <div style="font-size:12px;font-weight:700;color:var(--primary);">78/100</div>
+        </div>
+        <div style="background:rgba(26,108,242,0.15);border-radius:20px;height:8px;">
+          <div style="width:78%;height:8px;background:var(--primary);border-radius:20px;"></div>
+        </div>
+        <div style="font-size:10px;color:var(--text-2);margin-top:6px;">22 more points to reach Gold status 🥇</div>
+      </div>
+      <div class="profile-menu">
+        <div class="pm-item" onclick="goTo('myreports')"><div class="pm-icon">📋</div><div class="pm-label">My Reports</div><div class="pm-arrow">›</div></div>
+        <div class="pm-item" onclick="goTo('dashboard')"><div class="pm-icon">📊</div><div class="pm-label">Transparency Dashboard</div><div class="pm-arrow">›</div></div>
+        <div class="pm-item" onclick="loginAsAuthority()"><div class="pm-icon">🏛️</div><div class="pm-label">Login as Authority</div><div class="pm-arrow">›</div></div>
+        <div class="pm-item" onclick="goTo('onboarding')"><div class="pm-icon">🌐</div><div class="pm-label">Language / State</div><div class="pm-arrow">›</div></div>
+        <div class="pm-item" onclick="openNotifications()"><div class="pm-icon">🔔</div><div class="pm-label">Notifications</div><div class="pm-arrow">›</div></div>
+        <div class="pm-item" onclick="showToast('🔒 Privacy settings')"><div class="pm-icon">🔒</div><div class="pm-label">Privacy & Security</div><div class="pm-arrow">›</div></div>
+        <div class="pm-item" onclick="showToast('ℹ️ App version 2.4.1')"><div class="pm-icon">ℹ️</div><div class="pm-label">About JanSaathi</div><div class="pm-arrow">›</div></div>
+      </div>
+      <div style="height:20px;"></div>
+    </div>
+    <div class="nav-bar">
+      <div class="nav-item" onclick="goTo('home')"><div class="ni">🏠</div><div class="nl">Home</div></div>
+      <div class="nav-item" onclick="goTo('map')"><div class="ni">🗺️</div><div class="nl">Map</div></div>
+      <div class="nav-item" onclick="goTo('myreports')"><div class="ni">📋</div><div class="nl">My Reports</div></div>
+      <div class="nav-item active" onclick="goTo('profile')"><div class="ni">👤</div><div class="nl" style="color:var(--primary)">Profile</div></div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-authority">
+    <div class="statusbar" style="background:linear-gradient(140deg,#0F4DB8,#1A6CF2);"><span style="color:#fff">9:49</span><div class="sb-right"><span style="font-size:13px;color:#fff">🔋</span></div></div>
+    <div class="auth-header">
+      <h2>Authority Panel</h2>
+      <p>Assigned complaints for civic officials</p>
+      <div class="map-filters" style="padding:12px 0 0;">
+        <div class="filter-chip active" id="authFilterAll" onclick="setAuthorityFilter('all')">All</div>
+        <div class="filter-chip" id="authFilterMunicipal" onclick="setAuthorityFilter('municipal')">Municipal (Road)</div>
+        <div class="filter-chip" id="authFilterWater" onclick="setAuthorityFilter('water')">Water Board</div>
+        <div class="filter-chip" id="authFilterElectricity" onclick="setAuthorityFilter('electricity')">Electricity Dept</div>
+      </div>
+    </div>
+    <div class="scroll-body">
+      <div class="authority-list" id="authorityComplaintCards"></div>
+      <div class="authority-empty" id="authorityEmptyState" style="display:none;">No complaints assigned</div>
+      <input type="file" id="authorityProofInput" accept="image/*,video/*" capture="environment" style="display:none;" onchange="handleAuthorityProofSelect(event)" />
+    </div>
+    <div class="nav-bar">
+      <div class="nav-item" onclick="goTo('profile')"><div class="ni">←</div><div class="nl">Profile</div></div>
+      <div class="nav-item active" onclick="goTo('authority')"><div class="ni">🏛️</div><div class="nl" style="color:var(--primary)">Authority</div></div>
+      <div class="nav-item" onclick="goTo('dashboard')"><div class="ni">📊</div><div class="nl">Dashboard</div></div>
+      <div class="nav-item" onclick="goTo('home')"><div class="ni">🏠</div><div class="nl">Home</div></div>
+    </div>
+  </div>
+
+  <button class="global-fab" id="globalFab" type="button" onclick="quickReport()" aria-label="Quick report">📸</button>
+</div>
+
+<script>
+const screens = ['onboarding','home','map','report','status','community','dashboard','myreports','profile','authority'];
+const phoneShell = document.getElementById('phoneShell');
+let toastTimer;
+const ONBOARDING_STORAGE_KEY = 'janSaathiUserPrefs';
+const NOTIFICATIONS_STORAGE_KEY = 'janSaathiNotifications';
+const onboardingState = { language: '', state: '' };
+const categoryCatalog = {
+  road: { icon: '🚧', label: 'Road', summary: 'Road pothole near bus stop' },
+  water: { icon: '💧', label: 'Water', summary: 'Water leakage near main line' },
+  electricity: { icon: '⚡', label: 'Electricity', summary: 'Power outage with unsafe local wire' },
+  garbage: { icon: '🗑️', label: 'Garbage', summary: 'Overflowing garbage near market road' },
+  drainage: { icon: '🌊', label: 'Drainage', summary: 'Blocked drain causing sewage overflow' },
+  streetlight: { icon: '💡', label: 'Streetlight', summary: 'Streetlight not working at night' }
+};
+const privacyLabels = {
+  public: 'Public report',
+  anon: 'Anonymous',
+  proxy: 'Proxy Report'
+};
+const reportState = {
+  channel: 'App',
+  method: 'voice',
+  location: 'Detecting your location...',
+  locationCoords: null,
+  locationSource: 'pending',
+  category: 'road',
+  privacy: 'anon'
+};
+
+function goTo(id) {
+  screens.forEach(s => {
+    const el = document.getElementById('screen-' + s);
+    if (el) { el.classList.remove('active'); el.style.display = 'none'; }
+  });
+  const target = document.getElementById('screen-' + id);
+  if (target) { target.style.display = 'flex'; setTimeout(() => target.classList.add('active'), 10); }
+  if (phoneShell) phoneShell.dataset.screen = id;
+  hideMapSheet();
+  // Init Leaflet when map screen is opened
+  if (id === 'map') {
+    setTimeout(() => {
+      initLeafletMap();
+      if (leafletMap) leafletMap.invalidateSize();
+    }, 120);
+  }
+  if (id === 'authority') {
+    setTimeout(() => renderAuthorityComplaints(), 60);
+  }
+  if (id === 'home') renderNotificationBadge();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  clearTimeout(toastTimer);
+  t.textContent = msg;
+  t.classList.add('show');
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function getUserPrefs() {
+  try {
+    return JSON.parse(localStorage.getItem(ONBOARDING_STORAGE_KEY) || 'null');
+  } catch (e) {
+    return null;
+  }
+}
+
+function applyUserPrefsToUI() {
+  const prefs = getUserPrefs();
+  if (!prefs) return;
+  const govTitle = document.querySelector('.gov-title');
+  if (govTitle && prefs.state) govTitle.textContent = 'Government of ' + prefs.state;
+  const greeting = document.querySelector('.home-greeting');
+  if (greeting && prefs.language) greeting.textContent = 'Namaste 🙏 ' + prefs.language;
+}
+
+function updateOnboardingContinue() {
+  const btn = document.getElementById('onboardingContinueBtn');
+  if (btn) btn.disabled = !(onboardingState.language && onboardingState.state);
+}
+
+function selectOnboardingLanguage(language, el) {
+  onboardingState.language = language;
+  document.querySelectorAll('#languageOptions .onboard-option').forEach(btn => btn.classList.remove('selected'));
+  if (el) el.classList.add('selected');
+  updateOnboardingContinue();
+}
+
+function selectOnboardingState(state, el) {
+  onboardingState.state = state;
+  document.querySelectorAll('#stateOptions .onboard-option').forEach(btn => btn.classList.remove('selected'));
+  if (el) el.classList.add('selected');
+  updateOnboardingContinue();
+}
+
+function finishOnboarding() {
+  if (!onboardingState.language || !onboardingState.state) {
+    showToast('Please select language and state');
+    return;
+  }
+  localStorage.setItem(ONBOARDING_STORAGE_KEY, JSON.stringify({
+    language: onboardingState.language,
+    state: onboardingState.state,
+    completedAt: Date.now()
+  }));
+  applyUserPrefsToUI();
+  showToast('Preferences saved');
+  goTo('home');
+}
+
+function readNotifications() {
+  try {
+    const list = JSON.parse(localStorage.getItem(NOTIFICATIONS_STORAGE_KEY) || '[]');
+    return Array.isArray(list) ? list : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveNotifications(list) {
+  localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(list));
+  renderNotificationBadge();
+}
+
+function notifyComplaintUpdate(complaint, message, type) {
+  if (!complaint) return;
+  const list = readNotifications();
+  const key = `${complaint.id}:${type}:${complaint.status}:${complaint.authorityComment || ''}`;
+  if (list.some(n => n.key === key)) return;
+  list.unshift({
+    key,
+    complaintId: complaint.id,
+    title: complaint.title || 'Complaint update',
+    message,
+    type,
+    read: false,
+    createdAt: Date.now()
+  });
+  saveNotifications(list.slice(0, 20));
+}
+
+function renderNotificationBadge() {
+  const btn = document.getElementById('homeNotifBtn');
+  if (!btn) return;
+  const unread = readNotifications().filter(n => !n.read).length;
+  btn.title = unread ? `${unread} unread complaint update(s)` : 'No new complaint updates';
+  btn.dataset.count = String(unread);
+}
+
+function openNotifications() {
+  const list = readNotifications();
+  if (!list.length) {
+    showToast('No complaint updates yet');
+    return;
+  }
+  const latest = list[0];
+  showToast('🔔 ' + latest.message);
+  saveNotifications(list.map(n => ({ ...n, read: true })));
+}
+
+function hasValidCoords(coords) {
+  return coords &&
+    Number.isFinite(Number(coords.lat)) &&
+    Number.isFinite(Number(coords.lng)) &&
+    Math.abs(Number(coords.lat)) <= 90 &&
+    Math.abs(Number(coords.lng)) <= 180;
+}
+
+function setReportLocation(lat, lng, source) {
+  const safeLat = Number(lat);
+  const safeLng = Number(lng);
+  if (!Number.isFinite(safeLat) || !Number.isFinite(safeLng)) return false;
+  reportState.locationCoords = { lat: safeLat, lng: safeLng };
+  reportState.locationSource = source || 'Phone GPS';
+  reportState.location = `${safeLat.toFixed(5)}°, ${safeLng.toFixed(5)}°`;
+  updateReviewSummary();
+  return true;
+}
+
+function requestCitizenLocation(options = {}) {
+  const silent = Boolean(options.silent);
+  if (!navigator.geolocation) {
+    reportState.location = 'Location permission needed';
+    reportState.locationSource = 'unavailable';
+    updateReviewSummary();
+    if (!silent) showToast('Location is needed to submit the complaint');
+    return Promise.resolve(null);
+  }
+  reportState.location = 'Detecting your location...';
+  reportState.locationSource = 'pending';
+  updateReviewSummary();
+  return new Promise(resolve => {
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setReportLocation(coords.lat, coords.lng, 'Phone GPS');
+        if (!silent) showToast('Location captured from phone GPS');
+        resolve(coords);
+      },
+      () => {
+        reportState.location = 'Location permission needed';
+        reportState.locationCoords = null;
+        reportState.locationSource = 'denied';
+        updateReviewSummary();
+        if (!silent) showToast('Please allow location to submit the complaint');
+        resolve(null);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+    );
+  });
+}
+
+function getEvidenceLabel() {
+  if (reportState.method === 'photo') return 'Photo / video evidence';
+  if (reportState.method === 'text') return 'Typed complaint note';
+  return 'Voice input';
+}
+
+function updateReviewSummary() {
+  const category = categoryCatalog[reportState.category];
+  document.getElementById('reviewIcon').textContent = category.icon;
+  document.getElementById('reviewTitle').textContent = category.summary;
+  document.getElementById('reviewCategory').textContent = 'Category: ' + category.label;
+  document.getElementById('reviewLocation').textContent = reportState.location;
+  document.getElementById('reviewChannel').textContent = 'App';
+  document.getElementById('reviewPrivacy').textContent = privacyLabels[reportState.privacy];
+  document.getElementById('reviewEvidence').textContent = getEvidenceLabel();
+  document.getElementById('reviewHint').textContent = '⚡ Your report will be sent to local civic teams and shared with nearby community members for validation.';
+}
+
+function renderReportForm() {
+  document.querySelectorAll('.category-card').forEach(card => {
+    card.classList.toggle('active-cat', card.dataset.category === reportState.category);
+  });
+  ['voice', 'photo', 'text'].forEach(method => {
+    const card = document.getElementById('card-' + method);
+    if (card) card.classList.toggle('active-sel', reportState.method === method);
+  });
+  ['public', 'anon', 'proxy'].forEach(option => {
+    const el = document.getElementById('priv-' + option);
+    if (el) el.classList.toggle('sel', reportState.privacy === option);
+  });
+  updateReviewSummary();
+}
+
+function openReport() {
+  reportState.channel = 'App';
+  reportState.method = 'voice';
+  reportState.location = 'Detecting your location...';
+  reportState.locationCoords = null;
+  reportState.locationSource = 'pending';
+  reportState.category = 'road';
+  reportState.privacy = 'anon';
+  reportState.hasPhoto = false;
+  reportState.evidenceFileName = '';
+  reportState.evidenceFileType = '';
+  reportState.voiceTranscript = '';
+  goTo('report');
+  renderReportForm();
+  reportNext(1);
+  requestCitizenLocation({ silent: true });
+}
+
+function startCallReport() {
+  showToast('Call feature connected to IVR system');
+}
+
+function quickReport() {
+  const fab = document.getElementById('globalFab');
+  if (fab) {
+    fab.classList.remove('fab-tap');
+    void fab.offsetWidth;
+    fab.classList.add('fab-tap');
+  }
+  setTimeout(() => openReport(), 90);
+}
+
+// Report flow
+let currentStep = 1;
+function reportNext(step) {
+  [1,2,3].forEach(i => {
+    const el = document.getElementById('reportStep' + i);
+    if (el) el.style.display = 'none';
+  });
+  const target = document.getElementById('reportStep' + step);
+  if (target) target.style.display = 'flex';
+  currentStep = step;
+  // update step dots
+  [1,2,3].forEach(i => {
+    const dot = document.getElementById('step' + i);
+    const line = document.getElementById('line' + i);
+    dot.className = 'step-dot' + (i < step ? ' done' : i === step ? ' active' : '');
+    dot.textContent = i < step ? '✓' : i;
+    if (line) line.className = 'step-line' + (i < step ? ' done' : '');
+  });
+}
+
+// ============================================================
+// SPEECH-TO-TEXT  (Web Speech API — free, no key needed)
+// ============================================================
+let recognition = null;
+let isListening = false;
+let finalTranscript = '';
+
+function initSTT() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return null;
+  const r = new SR();
+  r.continuous = true;
+  r.interimResults = true;
+  r.lang = 'en-IN';
+  r.onstart = () => {
+    isListening = true;
+    const btn = document.getElementById('micBtnBig');
+    btn.classList.add('listening');
+    btn.textContent = '⏹️';
+    document.getElementById('sttStatus').textContent = '🔴 Listening…';
+    document.getElementById('sttHint').textContent = 'Tap mic again to stop';
+    ['sw1','sw2','sw3','sw4','sw5'].forEach(id => document.getElementById(id).classList.add('active'));
+  };
+  r.onresult = (event) => {
+    let interim = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      if (event.results[i].isFinal) finalTranscript += event.results[i][0].transcript + ' ';
+      else interim += event.results[i][0].transcript;
+    }
+    document.getElementById('sttFinal').textContent = finalTranscript;
+    document.getElementById('sttInterim').textContent = interim;
+    document.getElementById('sttTranscriptBox').classList.add('visible');
+    if (finalTranscript.trim()) { const a=document.getElementById('sttActions'); a.style.display='flex'; a.style.flexDirection='row'; }
+    autoDetectCategory(finalTranscript + interim);
+  };
+  r.onerror = (e) => {
+    if (e.error === 'not-allowed') {
+      showToast('❌ Mic blocked — allow microphone access');
+    } else if (e.error === 'no-speech') {
+      // silently ignore — user just didn't speak yet
+    } else if (e.error === 'network') {
+      // Speech API needs HTTPS — show demo simulation instead
+      showNetworkSpeechFallback();
+    } else {
+      showToast('⚠️ ' + e.error + ' — try the demo mode below');
+    }
+    stopSTTUI();
+  };
+  r.onend = () => { if (isListening) { try { r.start(); } catch(e) {} } else stopSTTUI(); };
+  return r;
+}
+
+function toggleSTT() {
+  if (isListening) { isListening = false; if (recognition) recognition.stop(); stopSTTUI(); return; }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    const ns = document.getElementById('sttNoSupport');
+    ns.style.display = 'block';
+    ns.textContent = '⚠️ Speech not supported. Open in Chrome on your phone for it to work.';
+    return;
+  }
+  finalTranscript = '';
+  document.getElementById('sttFinal').textContent = '';
+  document.getElementById('sttInterim').textContent = '';
+  // Check if we're on file:// — Speech API won't work, use demo fallback
+  if (location.protocol === 'file:') {
+    showNetworkSpeechFallback();
+    return;
+  }
+  recognition = initSTT();
+  try { recognition.start(); } catch(e) { showToast('Could not start microphone'); }
+}
+
+function showNetworkSpeechFallback() {
+  // Show a demo simulation panel since real mic needs HTTPS
+  const ns = document.getElementById('sttNoSupport');
+  ns.style.display = 'block';
+  ns.style.background = 'var(--warning-soft)';
+  ns.style.color = 'var(--warning)';
+  ns.style.padding = '10px 12px';
+  ns.style.borderRadius = '10px';
+  ns.style.fontSize = '11px';
+  ns.style.lineHeight = '1.5';
+  ns.innerHTML = `
+    <strong>🔒 Mic needs HTTPS to work in browser</strong><br>
+    On your phone or a live server it works perfectly.<br>
+    <span style="font-size:10px;color:var(--text-2);">Tap below to simulate a voice complaint for demo:</span>
+    <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
+      <button onclick="simulateVoice('There is a large pothole on MG Road near the bus stop, it is very dangerous for vehicles')" style="background:var(--primary);color:#fff;border:none;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:600;cursor:pointer;font-family:var(--font);text-align:left;">🚧 "Pothole on MG Road near bus stop..."</button>
+      <button onclick="simulateVoice('Water pipe is leaking near Indiranagar signal, there is a lot of wastage since two days')" style="background:var(--primary);color:#fff;border:none;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:600;cursor:pointer;font-family:var(--font);text-align:left;">💧 "Water pipe leaking near Indiranagar..."</button>
+      <button onclick="simulateVoice('Streetlight is not working on our road for one week, very unsafe at night for women')" style="background:var(--primary);color:#fff;border:none;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:600;cursor:pointer;font-family:var(--font);text-align:left;">💡 "Streetlight not working for one week..."</button>
+    </div>`;
+}
+
+function simulateVoice(text) {
+  // Simulate typing out the transcript word by word
+  document.getElementById('sttNoSupport').style.display = 'none';
+  document.getElementById('sttTranscriptBox').classList.add('visible');
+  document.getElementById('micBtnBig').classList.add('listening');
+  document.getElementById('micBtnBig').textContent = '⏹️';
+  document.getElementById('sttStatus').textContent = '🔴 Listening…';
+  ['sw1','sw2','sw3','sw4','sw5'].forEach(id => document.getElementById(id).classList.add('active'));
+
+  finalTranscript = '';
+  const words = text.split(' ');
+  let i = 0;
+  const interval = setInterval(() => {
+    if (i < words.length) {
+      finalTranscript += words[i] + ' ';
+      document.getElementById('sttFinal').textContent = finalTranscript;
+      autoDetectCategory(finalTranscript);
+      i++;
+    } else {
+      clearInterval(interval);
+      document.getElementById('sttInterim').textContent = '';
+      stopSTTUI();
+      document.getElementById('sttStatus').textContent = '✅ Recorded! Review below';
+      const a = document.getElementById('sttActions');
+      a.style.display = 'flex';
+      a.style.flexDirection = 'row';
+      // In demo fallback mode, auto-complete evidence step so Next is enabled.
+      unlockPhotoStage();
+    }
+  }, 80);
+}
+
+function stopSTTUI() {
+  isListening = false;
+  const btn = document.getElementById('micBtnBig');
+  if (btn) { btn.classList.remove('listening'); btn.textContent = '🎙️'; }
+  document.getElementById('sttStatus').textContent = finalTranscript.trim() ? '✅ Recorded! Review below' : 'Tap mic to start speaking';
+  document.getElementById('sttHint').textContent = 'Speak in Hindi, Kannada, or English';
+  ['sw1','sw2','sw3','sw4','sw5'].forEach(id => document.getElementById(id).classList.remove('active'));
+}
+
+function clearSTT() {
+  if (isListening) { isListening = false; if (recognition) recognition.stop(); }
+  finalTranscript = '';
+  document.getElementById('sttFinal').textContent = '';
+  document.getElementById('sttInterim').textContent = '';
+  document.getElementById('sttTranscriptBox').classList.remove('visible');
+  document.getElementById('sttTranscriptBox').style.borderColor = '';
+  document.getElementById('sttTranscriptBox').style.background = '';
+  document.getElementById('sttActions').style.display = 'none';
+  // re-enable mic
+  const btn = document.getElementById('micBtnBig');
+  btn.disabled = false;
+  btn.style.opacity = '1';
+  btn.onclick = toggleSTT;
+  btn.textContent = '🎙️';
+  // hide photo stage, disable Next
+  document.getElementById('evidenceStageB').style.display = 'none';
+  const nb = document.getElementById('evidenceNextBtn');
+  nb.style.opacity = '0.45';
+  nb.style.pointerEvents = 'none';
+  removePhoto();
+  stopSTTUI();
+  document.getElementById('sttStatus').textContent = 'Tap to speak';
+  document.getElementById('sttHint').textContent = 'Works in Hindi · Kannada · English';
+  showToast('🔄 Ready to record again');
+}
+
+function doneSTT() {
+  // called internally, not from button anymore — kept for compat
+  unlockPhotoStage();
+}
+
+function unlockPhotoStage() {
+  if (isListening) { isListening = false; if (recognition) recognition.stop(); }
+  const text = finalTranscript.trim();
+  if (!text) { showToast('Please record your complaint first'); return; }
+  reportState.voiceTranscript = text;
+  reportState.method = 'voice';
+  stopSTTUI();
+  // lock transcript — show confirmed state
+  document.getElementById('sttTranscriptBox').classList.add('visible');
+  document.getElementById('sttActions').style.display = 'none';
+  document.getElementById('micBtnBig').disabled = true;
+  document.getElementById('micBtnBig').style.opacity = '0.5';
+  document.getElementById('sttStatus').textContent = '✅ Voice recorded';
+  document.getElementById('sttHint').textContent = 'Tap Re-record to redo';
+  document.getElementById('micBtnBig').onclick = null;
+  // add a small re-record link below transcript
+  const box = document.getElementById('sttTranscriptBox');
+  box.style.borderColor = 'var(--success)';
+  box.style.background = 'var(--success-soft)';
+  // show photo stage
+  document.getElementById('evidenceStageB').style.display = 'block';
+  // enable Next button
+  const nb = document.getElementById('evidenceNextBtn');
+  nb.style.opacity = '1';
+  nb.style.pointerEvents = 'auto';
+  showToast('✅ Voice saved! Add a photo to strengthen it (optional)');
+}
+
+function triggerPhotoAdd() {
+  document.getElementById('photoInput').click();
+}
+
+function handlePhotoSelect(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  document.getElementById('photoPreviewImg').src = url;
+  document.getElementById('photoPreview').style.display = 'block';
+  document.getElementById('photoAddCard').classList.add('has-photo');
+  reportState.hasPhoto = true;
+  showToast('📸 Photo added!');
+}
+
+function removePhoto() {
+  document.getElementById('photoPreview').style.display = 'none';
+  document.getElementById('photoInput').value = '';
+  document.getElementById('photoAddCard').classList.remove('has-photo');
+  reportState.hasPhoto = false;
+  reportState.evidenceFileName = '';
+  reportState.evidenceFileType = '';
+}
+
+function autoDetectCategory(text) {
+  const t = text.toLowerCase();
+  const rules = [
+    { key:'road', words:['pothole','road','footpath','pavement'] },
+    { key:'water', words:['water','pipe','leakage','supply','burst','pani'] },
+    { key:'electricity', words:['power','current','electricity','bijli','outage','wire'] },
+    { key:'garbage', words:['garbage','trash','waste','rubbish','dustbin','kachra'] },
+    { key:'drainage', words:['drain','sewage','overflow','flooding','nala'] },
+    { key:'streetlight', words:['streetlight','street light','dark','lamp'] }
+  ];
+  for (const rule of rules) {
+    if (rule.words.some(w => t.includes(w)) && reportState.category !== rule.key) {
+      reportState.category = rule.key;
+      renderReportForm();
+      showToast('🔍 Auto-detected: ' + categoryCatalog[rule.key].label);
+      break;
+    }
+  }
+}
+
+function selectMethod(m) {
+  reportState.method = m;
+  renderReportForm();
+}
+
+function selectCategory(category) {
+  reportState.category = category;
+  renderReportForm();
+}
+
+function continueFromCategory() {
+  // Reset evidence step each time we enter it
+  finalTranscript = '';
+  if (isListening) { isListening = false; if (recognition) recognition.stop(); }
+  const fn = document.getElementById('sttFinal'); if(fn) fn.textContent='';
+  const im = document.getElementById('sttInterim'); if(im) im.textContent='';
+  const tb = document.getElementById('sttTranscriptBox');
+  if(tb){tb.classList.remove('visible');tb.style.borderColor='';tb.style.background='';}
+  const sa = document.getElementById('sttActions'); if(sa) sa.style.display='none';
+  const sb = document.getElementById('evidenceStageB'); if(sb) sb.style.display='none';
+  const nb = document.getElementById('evidenceNextBtn');
+  if(nb){nb.style.opacity='0.45';nb.style.pointerEvents='none';}
+  const btn = document.getElementById('micBtnBig');
+  if(btn){btn.disabled=false;btn.style.opacity='1';btn.textContent='🎙️';btn.onclick=toggleSTT;}
+  const st = document.getElementById('sttStatus'); if(st) st.textContent='Tap to speak';
+  const sh = document.getElementById('sttHint'); if(sh) sh.textContent='Works in Hindi · Kannada · English';
+  removePhoto();
+  reportNext(2);
+}
+
+function continueFromEvidence() {
+  updateReviewSummary();
+  reportNext(3);
+}
+
+function selectPrivacy(p) {
+  reportState.privacy = p;
+  renderReportForm();
+}
+
+// ============================================================
+
+// ============================================================
+// LEAFLET MAP
+// ============================================================
+const MAP_CENTER = [12.9716, 77.5946]; // Bengaluru
+
+const complaintSeed = [
+  { id:'cmp-1', lat:12.9752, lng:77.6000, emoji:'🕳️', label:'Pothole', title:'Pothole on MG Road', cat:'road', status:'Open', time:'3 hrs ago', conf:12, dist:'0.4 km', source:'call' },
+  { id:'cmp-2', lat:12.9780, lng:77.6080, emoji:'💡', label:'Light', title:'Broken Streetlight — 5th Cross', cat:'streetlight', status:'In Progress', time:'2 days ago', conf:8, dist:'1.1 km', source:'app' },
+  { id:'cmp-3', lat:12.9670, lng:77.5880, emoji:'🗑️', label:'Garbage', title:'Garbage pile — Indiranagar', cat:'garbage', status:'Resolved', time:'4 days ago', conf:21, dist:'0.7 km', source:'app' },
+  { id:'cmp-4', lat:12.9690, lng:77.6100, emoji:'💧', label:'Water', title:'Water pipe leaking — 7th Main', cat:'water', status:'Open', time:'1 day ago', conf:8, dist:'1.3 km', source:'call' },
+  { id:'cmp-5', lat:12.9640, lng:77.5960, emoji:'🌊', label:'Drain', title:'Drainage blocked — KR Market', cat:'drainage', status:'In Progress', time:'6 hrs ago', conf:5, dist:'0.9 km', source:'app' },
+  { id:'cmp-6', lat:12.9760, lng:77.5870, emoji:'⚠️', label:'Footpath', title:'Broken footpath — Residency Rd', cat:'road', status:'Open', time:'12 hrs ago', conf:3, dist:'0.6 km', source:'app' },
+  { id:'cmp-7', lat:12.9620, lng:77.6020, emoji:'⚡', label:'Power', title:'Power outage — Koramangala', cat:'electricity', status:'Open', time:'5 hrs ago', conf:6, dist:'1.5 km', source:'app' },
+  { id:'cmp-8', lat:12.9800, lng:77.5950, emoji:'🚧', label:'Road', title:'Road cave-in — Palace Road', cat:'road', status:'In Progress', time:'1 day ago', conf:14, dist:'0.8 km', source:'call' }
+];
+
+// Use the app's primary complaints storage.
+// If an existing key is already used in your app, keep it as 'complaints'.
+const COMPLAINTS_STORAGE_KEY = 'complaints';
+const COMPLAINTS_STORAGE_KEY_LEGACY = 'janSaathiComplaintsV5';
+
+function assignAuthority(category) {
+  const map = {
+    "Road": "Municipal Department (BBMP)",
+    "Water": "Water Board",
+    "Electricity": "Electricity Department",
+    "Garbage": "Sanitation Department",
+    "Drainage": "Drainage Department"
+  };
+  return map[category] || "General Authority";
+}
+
+function getAuthorityCategoryLabel(category) {
+  const key = String(category || '').toLowerCase();
+  if (key === 'water') return 'Water';
+  if (key === 'electricity' || key === 'streetlight') return 'Electricity';
+  if (key === 'garbage') return 'Garbage';
+  if (key === 'drainage') return 'Drainage';
+  if (key === 'road') return 'Road';
+  return categoryCatalog[key] ? categoryCatalog[key].label : 'General';
+}
+
+function deriveAuthorityFromCategory(category) {
+  return assignAuthority(getAuthorityCategoryLabel(category));
+}
+
+function getCategoryBadge(category) {
+  if (category === 'water') return { label: '💧 Water', cls: 'tag-water' };
+  if (category === 'garbage' || category === 'drainage') return { label: '🗑️ Sanitation', cls: 'tag-sanit' };
+  if (category === 'electricity' || category === 'streetlight') return { label: '⚡ Electricity', cls: 'tag-road' };
+  return { label: '🚧 Road', cls: 'tag-road' };
+}
+
+function getSourceLabel(source) {
+  return source === 'call' ? '📞 Call' : '📱 App';
+}
+
+function getTrustClass(score) {
+  if (score > 70) return 'trust-high';
+  if (score >= 40) return 'trust-mid';
+  return 'trust-low';
+}
+
+function getProgressValue(status) {
+  if (status === 'Resolved' || status === 'resolved') return 100;
+  if (status === 'In Progress' || status === 'in_progress' || status === 'progress') return 60;
+  return 25;
+}
+
+function getProgressColor(status) {
+  if (status === 'Resolved' || status === 'resolved') return 'var(--success)';
+  if (status === 'In Progress' || status === 'in_progress' || status === 'progress') return 'var(--primary)';
+  return 'var(--warning)';
+}
+
+function getMyReportStatusLabel(status) {
+  if (status === 'Resolved' || status === 'resolved') return 'Resolved ✓';
+  if (status === 'In Progress' || status === 'in_progress' || status === 'progress') return 'In Progress';
+  return 'Submitted';
+}
+
+function formatLocationText(lat, lng) {
+  return `${Number(lat).toFixed(4)}°, ${Number(lng).toFixed(4)}°`;
+}
+
+function normalizeComplaint(seed) {
+  const rawStatus = (seed && seed.status != null) ? String(seed.status) : 'Open';
+  const status =
+    rawStatus === 'open' ? 'Open' :
+    rawStatus === 'progress' || rawStatus === 'in_progress' ? 'In Progress' :
+    rawStatus === 'resolved' ? 'Resolved' :
+    rawStatus;
+
+  const rawSource = (seed && seed.source != null) ? String(seed.source) : 'app';
+  const source =
+    rawSource === 'App' ? 'app' :
+    rawSource === 'Call' ? 'call' :
+    rawSource;
+
+  const rawAuthority = (seed && seed.authority != null) ? String(seed.authority) : '';
+  const authority =
+    rawAuthority.startsWith('Senior Officer - ') || rawAuthority.startsWith('Head Department - ') ? rawAuthority :
+    rawAuthority === 'municipal' || rawAuthority === 'Municipal' || rawAuthority.toLowerCase().includes('municipal') || rawAuthority.toLowerCase().includes('bbmp') ? assignAuthority('Road') :
+    rawAuthority === 'water' || rawAuthority.toLowerCase().includes('water') ? assignAuthority('Water') :
+    rawAuthority === 'electricity' || rawAuthority === 'Electricity Dept' || rawAuthority.toLowerCase().includes('electric') ? assignAuthority('Electricity') :
+    rawAuthority === 'sanitation' || rawAuthority.toLowerCase().includes('sanitation') ? assignAuthority('Garbage') :
+    rawAuthority === 'drainage' || rawAuthority.toLowerCase().includes('drainage') ? assignAuthority('Drainage') :
+    (seed.authority || deriveAuthorityFromCategory(seed.cat || seed.category));
+
+  const normalized = {
+    id: seed.id,
+    title: seed.title,
+    category: seed.cat || seed.category || 'road',
+    status: status || 'Open',
+    source: source || 'app',
+    trustScore: typeof seed.trustScore === 'number' ? seed.trustScore : Math.min(95, 28 + ((seed.conf || 0) * 4)),
+    authority,
+    confirmations: seed.conf || seed.confirmations || 0,
+    denials: seed.denials || 0,
+    location: {
+      lat: Number(seed.lat ?? (seed.location && seed.location.lat) ?? MAP_CENTER[0]),
+      lng: Number(seed.lng ?? (seed.location && seed.location.lng) ?? MAP_CENTER[1])
+    },
+    locationText: seed.locationText || formatLocationText(seed.lat ?? (seed.location && seed.location.lat) ?? MAP_CENTER[0], seed.lng ?? (seed.location && seed.location.lng) ?? MAP_CENTER[1]),
+    locationSource: seed.locationSource || 'Phone GPS',
+    emoji: seed.emoji || (categoryCatalog[seed.cat || seed.category] || categoryCatalog.road).icon,
+    label: seed.label || (categoryCatalog[seed.cat || seed.category] || categoryCatalog.road).label,
+    time: seed.time || 'Just now',
+    dist: seed.dist || '0 km',
+    privacy: seed.privacy || 'Anonymous',
+    createdAt: seed.createdAt || seed.timestamp || Date.now(),
+    deadlineAt: seed.deadlineAt || seed.deadline || (seed.createdAt || seed.timestamp ? (seed.createdAt || seed.timestamp) + (3 * 24 * 60 * 60 * 1000) : null),
+    deadline: seed.deadline || seed.deadlineAt || (seed.createdAt || seed.timestamp ? (seed.createdAt || seed.timestamp) + (3 * 24 * 60 * 60 * 1000) : null),
+    escalated: Boolean(seed.escalated),
+    escalatedAt: seed.escalatedAt || null,
+    escalationLevel: seed.escalationLevel || 0,
+    authorityComment: seed.authorityComment || '',
+    authorityComments: Array.isArray(seed.authorityComments) ? seed.authorityComments : [],
+    proofMedia: seed.proofMedia || null,
+    evidenceFile: seed.evidenceFile || null
+  };
+  return { ...seed, ...normalized };
+}
+
+let complaints = complaintSeed.map(normalizeComplaint);
+try {
+  const rawPrimary = localStorage.getItem(COMPLAINTS_STORAGE_KEY);
+  const rawLegacy = localStorage.getItem(COMPLAINTS_STORAGE_KEY_LEGACY);
+  const stored = JSON.parse(rawPrimary || rawLegacy || '[]');
+  if (Array.isArray(stored) && stored.length) complaints = stored.map(normalizeComplaint);
+} catch (e) {}
+
+function persistComplaints() {
+  try {
+    localStorage.setItem(COMPLAINTS_STORAGE_KEY, JSON.stringify(complaints));
+  } catch (e) {}
+}
+
+const statusColor = { 'Open':'#E8A020', 'In Progress':'#1A6CF2', 'Resolved':'#18A86B' };
+const statusClass = { 'Open':'badge-open', 'open':'badge-open', 'In Progress':'badge-progress', 'in_progress':'badge-progress', 'progress':'badge-progress', 'Resolved':'badge-done', 'resolved':'badge-done' };
+
+let leafletMap = null;
+let leafletMarkers = []; // {marker, data}
+let activeFilter = 'all';
+let activeAuthorityFilter = 'all';
+let pendingAuthorityResolveId = null;
+let pendingAuthorityResolveAfterUpload = false;
+
+function refreshLeafletMarkers() {
+  if (!leafletMap || typeof L === 'undefined') return;
+  leafletMarkers.forEach(({ marker }) => {
+    if (leafletMap.hasLayer(marker)) leafletMap.removeLayer(marker);
+  });
+  leafletMarkers = [];
+  complaints.forEach(d => {
+    const markerData = {
+      id: d.id,
+      lat: d.location.lat,
+      lng: d.location.lng,
+      emoji: d.emoji,
+      label: d.label,
+      title: d.title,
+      cat: d.category,
+      status: d.status,
+      time: d.time,
+      conf: d.confirmations,
+      dist: d.dist
+    };
+    const marker = L.marker([markerData.lat, markerData.lng], { icon: makeIcon(markerData) });
+    marker.on('click', () => showMapSheet(markerData));
+    leafletMarkers.push({ marker, data: markerData });
+  });
+  applyMapFilter(activeFilter);
+}
+
+function renderNearbyComplaints() {
+  const list = document.getElementById('nearbyList');
+  if (!list) return;
+  list.innerHTML = complaints.slice(0, 4).map(c => `
+    <div class="nearby-item" onclick="${c.status === 'Open' && c.category === 'water' ? "goTo('community')" : "goTo('status')"}">
+      <div class="nearby-emoji">${c.emoji}</div>
+      <div class="nearby-info">
+        <div class="nearby-head">
+          <div class="ni1">${c.title}</div>
+          <div class="trust-badge ${getTrustClass(c.trustScore)}">⭐ ${c.trustScore}%</div>
+        </div>
+        <div class="source-tag">${getSourceLabel(c.source)} · ${c.time}</div>
+        <div class="ni2">${c.dist}${c.status === 'Open' && c.category === 'water' ? ' · Needs validation' : ''}</div>
+      </div>
+      <div class="status-badge ${statusClass[c.status]}">${c.status === 'Resolved' ? 'Fixed ✓' : c.status === 'In Progress' ? 'In Progress' : (c.category === 'water' ? 'Validate' : 'Open')}</div>
+    </div>
+  `).join('');
+}
+
+function renderCommunityComplaints() {
+  const list = document.getElementById('communityComplaintCards');
+  if (!list) return;
+  list.innerHTML = complaints.slice(0, 3).map((c, idx) => {
+    const badge = getCategoryBadge(c.category);
+    const voteId = 'dyn' + idx;
+    return `
+      <div class="c-card">
+        <div class="cc-img">${c.emoji}</div>
+        <div class="cc-body">
+          <div class="cc-row1">
+            <div class="cc-tag ${badge.cls}">${badge.label}</div>
+            <div class="cc-dist">📍 ${c.dist}</div>
+          </div>
+          <div class="cc-head">
+            <div class="cc-title">${c.title}</div>
+            <div class="trust-badge ${getTrustClass(c.trustScore)}">⭐ ${c.trustScore}%</div>
+          </div>
+          <div class="source-tag">${getSourceLabel(c.source)} · ${c.time}</div>
+          <div class="cc-desc">${c.title} reported by citizen for quick civic action.</div>
+          <div class="cc-reporter"><div class="reporter-avatar">A</div><div class="reporter-name">Anonymous reporter</div></div>
+          <div class="cc-votes">
+            <button class="vote-btn confirm-btn" id="${voteId}-yes" onclick="validateComplaint('${c.id}','yes')">✅ Issue Fixed (${c.confirmations || 0})</button>
+            <button class="vote-btn deny-btn" id="${voteId}-no" onclick="validateComplaint('${c.id}','no')">❌ Not Fixed (${c.denials || 0})</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderMyReports() {
+  const list = document.getElementById('myReportCards');
+  if (!list) return;
+  list.innerHTML = complaints.slice(0, 6).map(c => {
+    const progress = getProgressValue(c.status);
+    const color = getProgressColor(c.status);
+    const pct = c.status === 'Resolved' ? 'Done' : progress + '%';
+    return `
+      <div class="mr-card" onclick="goTo('status')">
+        <div class="mr-top">
+          <div>
+            <div class="mr-title">${c.emoji} ${c.title}</div>
+            <div class="mr-date">${getSourceLabel(c.source)} · ${c.time} · ${c.privacy || 'Anonymous'}</div>
+          </div>
+          <div class="status-badge ${statusClass[c.status]}">${getMyReportStatusLabel(c.status)}</div>
+        </div>
+        <div class="mr-progress-row">
+          <div class="mr-progress-bg"><div class="mr-progress-fill" style="width:${progress}%;background:${color};"></div></div>
+          <div class="mr-pct"${c.status === 'Resolved' ? ` style="color:${color};"` : ''}>${pct}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function authorityNameMatches(authority, filter) {
+  const name = String(authority || '').toLowerCase();
+  if (filter === 'municipal') return name.includes('municipal') || name.includes('bbmp');
+  if (filter === 'water') return name.includes('water');
+  if (filter === 'electricity') return name.includes('electric');
+  return true;
+}
+
+function complaintMatchesAuthorityFilter(c) {
+  if (activeAuthorityFilter === 'all') return true;
+  return authorityNameMatches(c.authority, activeAuthorityFilter);
+}
+
+function isHighPriority(c) {
+  return Boolean(c && (c.escalated || (c.trustScore > 70) || ((c.confirmations || 0) >= 10)));
+}
+
+function getDeadlineLabel(c) {
+  if (!c || !c.deadlineAt) return 'No deadline';
+  if (c.escalated) return 'Escalated';
+  const ms = c.deadlineAt - Date.now();
+  if (ms <= 0) return 'Overdue';
+  const days = Math.ceil(ms / (24 * 60 * 60 * 1000));
+  return days + ' day' + (days === 1 ? '' : 's') + ' left';
+}
+
+function addAuthorityComment(complaint, status, comment) {
+  if (!complaint) return;
+  if (!Array.isArray(complaint.authorityComments)) complaint.authorityComments = [];
+  const text = String(comment || '').trim();
+  if (!text) return;
+  complaint.authorityComment = text;
+  complaint.authorityComments.push({
+    status,
+    text,
+    authority: complaint.authority || 'General Authority',
+    timestamp: Date.now()
+  });
+}
+
+function getLatestAuthorityComment(complaint) {
+  if (complaint && complaint.authorityComment) return complaint.authorityComment;
+  if (!complaint || !Array.isArray(complaint.authorityComments) || !complaint.authorityComments.length) {
+    return 'No authority comment yet';
+  }
+  return complaint.authorityComments[complaint.authorityComments.length - 1].text;
+}
+
+function isResolvedStatus(status) {
+  return status === 'Resolved' || status === 'resolved';
+}
+
+function readStoredComplaints(fallback = complaints) {
+  try {
+    const stored = JSON.parse(localStorage.getItem(COMPLAINTS_STORAGE_KEY) || '[]');
+    return Array.isArray(stored) ? stored : fallback;
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function checkEscalation() {
+  let storedComplaints = readStoredComplaints(complaints);
+  const now = Date.now();
+  let changed = false;
+
+  storedComplaints = storedComplaints.map(c => {
+    if (!c || isResolvedStatus(c.status)) return c;
+    if (c.escalated) return c;
+
+    const deadline = Number(c.deadline || c.deadlineAt);
+    if (!Number.isFinite(deadline) || now <= deadline) return c;
+
+    const currentLevel = Number(c.escalationLevel || 0);
+    if (currentLevel >= 2) return c;
+
+    let newAuthority = c.authority;
+    if (currentLevel === 0) {
+      newAuthority = "Senior Officer - " + c.authority;
+    } else if (currentLevel === 1) {
+      newAuthority = "Head Department - " + c.authority;
+    }
+
+    changed = true;
+    notifyComplaintUpdate(c, `Complaint escalated to ${newAuthority}`, 'escalated');
+    return {
+      ...c,
+      authority: newAuthority,
+      escalationLevel: currentLevel + 1,
+      escalated: true,
+      escalatedAt: now,
+      authorityComment: c.authorityComment || 'Auto-escalated because SLA deadline passed.'
+    };
+  });
+
+  if (changed) {
+    localStorage.setItem(COMPLAINTS_STORAGE_KEY, JSON.stringify(storedComplaints));
+    complaints = storedComplaints.map(normalizeComplaint);
+  }
+}
+
+function applyAutoEscalation() {
+  checkEscalation();
+}
+
+function markInProgress(id) {
+  const comment = String(prompt("Enter update (e.g., Work started, will take 2 days)") || '').trim();
+  if (!comment) {
+    showToast('Authority update cannot be empty');
+    return;
+  }
+
+  let storedComplaints = readStoredComplaints(complaints);
+  storedComplaints = storedComplaints.map(c => {
+    if (c.id === id) {
+      return {
+        ...c,
+        status: "in_progress",
+        authorityComment: comment,
+        authorityComments: [
+          ...(Array.isArray(c.authorityComments) ? c.authorityComments : []),
+          {
+            status: "in_progress",
+            text: comment,
+            authority: c.authority || "General Authority",
+            timestamp: Date.now()
+          }
+        ]
+      };
+    }
+    return c;
+  });
+
+  localStorage.setItem(COMPLAINTS_STORAGE_KEY, JSON.stringify(storedComplaints));
+  complaints = storedComplaints.map(normalizeComplaint);
+  const updatedComplaint = complaints.find(c => c.id === id);
+  notifyComplaintUpdate(updatedComplaint, `Your complaint is in progress: ${comment}`, 'in_progress');
+  renderComplaintViews();
+  renderAuthorityComplaints();
+  showToast('Marked In Progress');
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+}
+
+function getProofLabel(proof) {
+  if (!proof) return 'Not uploaded';
+  if (typeof proof === 'string') return 'Attached';
+  const kind = proof.kind || ((proof.type || '').startsWith('video/') ? 'Video' : 'Image');
+  return `${kind} attached`;
+}
+
+function getProofFileName(proof) {
+  if (!proof || typeof proof === 'string') return '';
+  return proof.name || '';
+}
+
+function requestAuthorityProofUpload(complaintId, resolveAfterUpload) {
+  pendingAuthorityResolveId = complaintId;
+  pendingAuthorityResolveAfterUpload = Boolean(resolveAfterUpload);
+  const input = document.getElementById('authorityProofInput');
+  if (!input) return;
+  input.value = '';
+  input.click();
+}
+
+function handleAuthorityProofSelect(event) {
+  const file = event.target.files && event.target.files[0];
+  const complaint = complaints.find(c => c.id === pendingAuthorityResolveId);
+  if (!file || !complaint) {
+    pendingAuthorityResolveId = null;
+    pendingAuthorityResolveAfterUpload = false;
+    return;
+  }
+  complaint.proofMedia = {
+    name: file.name || 'resolution-proof',
+    type: file.type || 'media',
+    kind: (file.type || '').startsWith('video/') ? 'Video' : 'Image',
+    size: file.size || 0,
+    uploadedAt: Date.now()
+  };
+  if (pendingAuthorityResolveAfterUpload) {
+    complaint.status = 'Resolved';
+    addAuthorityComment(complaint, 'Resolved', 'Resolution proof uploaded and complaint marked resolved.');
+    notifyComplaintUpdate(complaint, `Your complaint was marked resolved by ${complaint.authority}`, 'resolved');
+  } else {
+    addAuthorityComment(complaint, complaint.status, 'Resolution proof uploaded by authority.');
+  }
+  pendingAuthorityResolveId = null;
+  pendingAuthorityResolveAfterUpload = false;
+  persistComplaints();
+  renderComplaintViews();
+  renderAuthorityComplaints();
+  showToast(complaint.status === 'Resolved' ? 'Marked Resolved with proof' : 'Resolution proof uploaded');
+}
+
+function setAuthorityFilter(filter) {
+  activeAuthorityFilter = filter;
+  ['authFilterAll','authFilterMunicipal','authFilterWater','authFilterElectricity'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle('active', id === (
+      filter === 'all' ? 'authFilterAll' :
+      filter === 'municipal' ? 'authFilterMunicipal' :
+      filter === 'water' ? 'authFilterWater' : 'authFilterElectricity'
+    ));
+  });
+  renderAuthorityComplaints();
+}
+
+function authoritySetComplaintStatus(id, nextStatus) {
+  const complaint = complaints.find(c => c.id === id);
+  if (!complaint) return;
+  if (nextStatus === 'In Progress') {
+    markInProgress(id);
+    return;
+  }
+  if (nextStatus === 'Resolved' && !complaint.proofMedia) {
+    requestAuthorityProofUpload(id, true);
+    showToast('Upload photo/video proof to mark resolved');
+    return;
+  }
+  if (nextStatus === 'Resolved') {
+    addAuthorityComment(complaint, 'Resolved', 'Complaint marked resolved by authority.');
+    notifyComplaintUpdate(complaint, `Your complaint was marked resolved by ${complaint.authority}`, 'resolved');
+  }
+  complaint.status = nextStatus;
+  persistComplaints();
+  renderComplaintViews();
+  renderAuthorityComplaints();
+  showToast(nextStatus === 'Resolved' ? 'Marked Resolved with proof' : 'Marked In Progress');
+}
+
+function renderAuthorityComplaints() {
+  checkEscalation();
+  const list = document.getElementById('authorityComplaintCards');
+  const empty = document.getElementById('authorityEmptyState');
+  if (!list) return;
+  const filtered = complaints.filter(complaintMatchesAuthorityFilter);
+  if (empty) empty.style.display = filtered.length ? 'none' : 'block';
+  list.innerHTML = filtered.map(c => {
+    const badge = getCategoryBadge(c.category);
+    const proofFileName = getProofFileName(c.proofMedia);
+    const latestComment = escapeHtml(getLatestAuthorityComment(c));
+    return `
+      <div class="c-card">
+        <div class="cc-img">${c.emoji}</div>
+        <div class="cc-body">
+          <div class="cc-row1">
+            <div class="cc-tag ${badge.cls}">${badge.label}</div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+              ${isHighPriority(c) ? '<span class="priority-badge">🔥 High Priority</span>' : ''}
+              <div class="status-badge ${statusClass[c.status]}">${c.status}</div>
+            </div>
+          </div>
+          <div class="cc-head" style="margin-top:6px;">
+            <div class="cc-title">${c.title}</div>
+          </div>
+          <div class="review-list" style="margin-top:10px;border-top:none;padding-top:0;">
+            <div class="review-row"><span class="review-label">🏛️ Authority</span><span class="review-value">${c.authority}</span></div>
+            <div class="review-row"><span class="review-label">📱/📞 Source</span><span class="review-value">${getSourceLabel(c.source)}</span></div>
+            <div class="review-row"><span class="review-label">⭐ Trust</span><span class="review-value">${c.trustScore}%</span></div>
+            <div class="review-row"><span class="review-label">📍 Location</span><span class="review-value">${c.locationText}</span></div>
+            <div class="review-row"><span class="review-label">⏳ Deadline</span><span class="review-value">${getDeadlineLabel(c)}</span></div>
+            <div class="review-row"><span class="review-label">⬆️ Escalation</span><span class="review-value">${c.escalated ? 'Auto-escalated' : 'Normal'}</span></div>
+            <div class="review-row"><span class="review-label">💬 Comment</span><span class="review-value">${latestComment}</span></div>
+            <div class="review-row"><span class="review-label">📎 Proof</span><span class="review-value">${getProofLabel(c.proofMedia)}</span></div>
+          </div>
+          <div class="cc-votes auth-actions" style="margin-top:12px;">
+            <button class="auth-proof-btn" onclick="requestAuthorityProofUpload('${c.id}', false)">Upload Photo/Video Proof</button>
+            ${proofFileName ? `<div class="proof-file-name">Attached: ${escapeHtml(proofFileName)}</div>` : ''}
+            <button class="vote-btn auth-progress-btn" onclick="authoritySetComplaintStatus('${c.id}','In Progress')" ${c.status === 'In Progress' ? 'disabled' : ''}>Mark In Progress</button>
+            <button class="vote-btn auth-resolved-btn" onclick="authoritySetComplaintStatus('${c.id}','Resolved')" ${c.status === 'Resolved' ? 'disabled' : ''}>Mark Resolved</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderComplaintViews() {
+  applyAutoEscalation();
+  renderNearbyComplaints();
+  renderCommunityComplaints();
+  renderMyReports();
+  refreshLeafletMarkers();
+  renderDashboardStats();
+  renderStatusProofInfo();
+}
+
+function renderDashboardStats() {
+  const total = complaints.length;
+  const resolved = complaints.filter(c => c.status === 'Resolved').length;
+  const active = complaints.filter(c => c.status !== 'Resolved').length;
+  const overdue = complaints.filter(c => c.deadlineAt && c.status !== 'Resolved' && c.deadlineAt < Date.now()).length;
+  const resolvedPct = total ? Math.round((resolved / total) * 100) : 0;
+  const totalEl = document.getElementById('dashTotalComplaints');
+  const resolvedEl = document.getElementById('dashResolvedRate');
+  const activeEl = document.getElementById('dashActiveIssues');
+  const overdueEl = document.getElementById('dashOverdueCount');
+  if (totalEl) totalEl.textContent = String(total);
+  if (resolvedEl) resolvedEl.textContent = resolvedPct + '%';
+  if (activeEl) activeEl.textContent = String(active);
+  if (overdueEl) overdueEl.textContent = String(overdue);
+}
+
+function renderStatusProofInfo() {
+  const proofEl = document.getElementById('statusProofInfo');
+  if (!proofEl) return;
+  let assignmentEl = document.getElementById('statusAuthorityAssignment');
+  if (!assignmentEl) {
+    assignmentEl = document.createElement('div');
+    assignmentEl.id = 'statusAuthorityAssignment';
+    assignmentEl.style.fontSize = '10px';
+    assignmentEl.style.color = 'var(--text-2)';
+    assignmentEl.style.marginTop = '6px';
+    proofEl.insertAdjacentElement('afterend', assignmentEl);
+  }
+  let commentEl = document.getElementById('statusAuthorityComment');
+  if (!commentEl) {
+    commentEl = document.createElement('div');
+    commentEl.id = 'statusAuthorityComment';
+    commentEl.style.fontSize = '10px';
+    commentEl.style.color = 'var(--text-2)';
+    commentEl.style.marginTop = '6px';
+    assignmentEl.insertAdjacentElement('afterend', commentEl);
+  }
+  const complaintForStatus = complaints[0] || null;
+  assignmentEl.textContent = complaintForStatus
+    ? (complaintForStatus.escalated ? '⚠ Escalated to: ' : 'Assigned to: ') + complaintForStatus.authority
+    : '';
+  commentEl.textContent = complaintForStatus && complaintForStatus.authorityComment
+    ? '🛠 Authority Update: ' + complaintForStatus.authorityComment
+    : '';
+  const complaintWithProof = complaints.find(c => c.proofMedia) || null;
+  if (!complaintWithProof) {
+    proofEl.textContent = '📎 Proof: Not uploaded';
+    return;
+  }
+  proofEl.textContent = '📎 Proof: ' + getProofLabel(complaintWithProof.proofMedia) + ' for ' + complaintWithProof.title;
+}
+
+function loginAsAuthority() {
+  activeAuthorityFilter = 'all';
+  goTo('authority');
+  setTimeout(() => renderAuthorityComplaints(), 40);
+}
+
+function addComplaintFromReport(report) {
+  const category = categoryCatalog[report.category] || categoryCatalog.road;
+  const coords = hasValidCoords(report.locationCoords)
+    ? { lat: Number(report.locationCoords.lat), lng: Number(report.locationCoords.lng) }
+    : { lat: MAP_CENTER[0], lng: MAP_CENTER[1] };
+  const complaint = normalizeComplaint({
+    id: 'cmp-user-' + String(report.timestamp || Date.now()),
+    lat: coords.lat,
+    lng: coords.lng,
+    emoji: category.icon,
+    label: category.label,
+    title: category.summary,
+    cat: report.category,
+    status: 'Open',
+    time: 'Just now',
+    conf: 0,
+    dist: '0 km',
+    source: report.method === 'voice' ? 'call' : 'app',
+    privacy: privacyLabels[report.privacy] || 'Anonymous',
+    locationText: hasValidCoords(report.locationCoords) ? formatLocationText(coords.lat, coords.lng) : 'Location unavailable',
+    locationSource: report.locationSource || 'Phone GPS',
+    authority: assignAuthority(category.label),
+    authorityComment: "",
+    escalationLevel: 0,
+    trustScore: 64,
+    createdAt: report.timestamp || Date.now(),
+    deadlineAt: (report.timestamp || Date.now()) + (3 * 24 * 60 * 60 * 1000),
+    deadline: (report.timestamp || Date.now()) + (3 * 24 * 60 * 60 * 1000),
+    proofMedia: null,
+    evidenceFile: report.evidenceFileName ? {
+      name: report.evidenceFileName,
+      type: report.evidenceFileType || 'media'
+    } : null
+  });
+  complaints.unshift(complaint);
+  return complaint;
+}
+
+function makeIcon(data) {
+  const color = statusColor[data.status] || '#999';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="36" viewBox="0 0 80 36">
+    <rect x="1" y="1" width="78" height="28" rx="8" fill="${color}" />
+    <text x="40" y="19" font-family="sans-serif" font-size="12" font-weight="700" fill="white" text-anchor="middle">${data.emoji} ${data.label}</text>
+    <polygon points="36,28 44,28 40,36" fill="${color}"/>
+  </svg>`;
+  return L.divIcon({
+    html: svg,
+    className: '',
+    iconSize: [80, 36],
+    iconAnchor: [40, 36],
+    popupAnchor: [0, -36]
+  });
+}
+
+function initLeafletMap() {
+  if (leafletMap) { leafletMap.invalidateSize(); refreshLeafletMarkers(); return; }
+  if (typeof L === 'undefined') { setTimeout(initLeafletMap, 300); return; }
+
+  leafletMap = L.map('leafletMap', {
+    center: MAP_CENTER,
+    zoom: 15,
+    zoomControl: false,
+    attributionControl: false
+  });
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '© OpenStreetMap'
+  }).addTo(leafletMap);
+
+  // Attribution small
+  L.control.attribution({ position: 'bottomright', prefix: false })
+    .addAttribution('© <a href="https://openstreetmap.org">OSM</a>')
+    .addTo(leafletMap);
+
+  // "You are here" pulse marker
+  const youIcon = L.divIcon({
+    html: `<div style="width:14px;height:14px;border-radius:50%;background:#1A6CF2;border:2px solid #fff;box-shadow:0 0 0 6px rgba(26,108,242,0.25);"></div>`,
+    className: '', iconSize:[14,14], iconAnchor:[7,7]
+  });
+  L.marker(MAP_CENTER, {icon: youIcon, zIndexOffset:1000}).addTo(leafletMap);
+
+  refreshLeafletMarkers();
+}
+
+function applyMapFilter(type) {
+  activeFilter = type;
+  leafletMarkers.forEach(({marker, data}) => {
+    const show = type === 'all'
+      || (type === 'open'     && data.status === 'Open')
+      || (type === 'progress' && data.status === 'In Progress')
+      || (type === 'done'     && data.status === 'Resolved')
+      || (type === data.cat);
+    if (show) marker.addTo(leafletMap);
+    else if (leafletMap.hasLayer(marker)) leafletMap.removeLayer(marker);
+  });
+}
+
+function filterMap(el, type) {
+  const mapFilters = document.querySelector('#screen-map .map-filters');
+  if (mapFilters) mapFilters.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  applyMapFilter(type);
+}
+
+function showMapSheet(d) {
+  document.getElementById('sheetTitle').textContent = d.title;
+  document.getElementById('sheetMeta').textContent = d.cat.charAt(0).toUpperCase()+d.cat.slice(1) + ' · ' + d.time;
+  document.getElementById('sheetConf').textContent = d.conf;
+  document.getElementById('sheetDist').textContent = d.dist;
+  const s = document.getElementById('sheetStatus');
+  s.textContent = d.status;
+  s.className = 'status-badge ' + statusClass[d.status];
+  document.getElementById('mapSheet').classList.add('visible');
+  // pan map slightly up so pin is visible above sheet
+  leafletMap && leafletMap.panTo([d.lat, d.lng]);
+}
+
+function hideMapSheet() {
+  const s = document.getElementById('mapSheet');
+  if (s) s.classList.remove('visible');
+}
+
+// Map init is triggered from the original goTo function directly
+
+// Community voting
+const voted = {};
+function vote(id, dir) {
+  if (voted[id]) { showToast('Already voted!'); return; }
+  voted[id] = dir;
+  const yBtn = document.getElementById(id + '-yes');
+  const nBtn = document.getElementById(id + '-no');
+  if (dir === 'yes') {
+    yBtn.classList.add('voted-confirm');
+    showToast('✅ Confirmed! +10 Trust Points earned');
+  } else {
+    nBtn.classList.add('voted-deny');
+    showToast('📝 Feedback recorded. Thank you!');
+  }
+}
+
+function validateComplaint(complaintId, decision) {
+  const complaint = complaints.find(c => c.id === complaintId);
+  if (!complaint) return;
+  if (decision === 'yes') {
+    complaint.confirmations = (complaint.confirmations || 0) + 1;
+    if (complaint.status === 'In Progress') complaint.status = 'Resolved';
+    showToast('✅ Issue Fixed confirmed');
+  } else {
+    complaint.denials = (complaint.denials || 0) + 1;
+    complaint.status = 'Open';
+    showToast('📝 Marked Not Fixed — reopened');
+  }
+  persistComplaints();
+  renderComplaintViews();
+  renderAuthorityComplaints();
+}
+
+// Dashboard period
+function setPeriod(el) {
+  document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active-p'));
+  el.classList.add('active-p');
+}
+
+// ============================================================
+// OFFLINE DETECTION
+// ============================================================
+function updateOnlineStatus() {
+  const banner = document.getElementById('offlineBanner');
+  if (!navigator.onLine) {
+    banner.classList.add('visible');
+  } else {
+    banner.classList.remove('visible');
+    syncOfflineQueue();
+  }
+}
+window.addEventListener('online', updateOnlineStatus);
+window.addEventListener('offline', updateOnlineStatus);
+updateOnlineStatus();
+
+// Simple offline queue using localStorage
+function saveToOfflineQueue(report) {
+  try {
+    const q = JSON.parse(localStorage.getItem('offlineQueue') || '[]');
+    q.push({ ...report, savedAt: Date.now() });
+    localStorage.setItem('offlineQueue', JSON.stringify(q));
+  } catch(e) {}
+}
+function syncOfflineQueue() {
+  try {
+    const q = JSON.parse(localStorage.getItem('offlineQueue') || '[]');
+    if (q.length > 0) {
+      q.forEach(report => addComplaintFromReport(report));
+      persistComplaints();
+      renderComplaintViews();
+      renderAuthorityComplaints();
+      showToast('📤 Syncing ' + q.length + ' saved report(s)…');
+      localStorage.removeItem('offlineQueue');
+    }
+  } catch(e) {}
+}
+
+// ============================================================
+// ANONYMOUS UUID (persisted in localStorage)
+// ============================================================
+function getOrCreateUUID() {
+  try {
+    let id = localStorage.getItem('janSaathiUID');
+    if (!id) {
+      id = 'uid-' + Math.random().toString(36).substr(2,9);
+      localStorage.setItem('janSaathiUID', id);
+    }
+    return id;
+  } catch(e) {
+    return 'uid-' + Math.random().toString(36).substr(2,9);
+  }
+}
+const citizenUID = getOrCreateUUID();
+
+// ============================================================
+// EXIF GPS FROM PHOTO
+// ============================================================
+async function extractGPSFromPhoto(file) {
+  try {
+    if (typeof exifr === 'undefined') return null;
+    const gps = await exifr.gps(file);
+    return gps; // {latitude, longitude} or null
+  } catch(e) {
+    return null;
+  }
+}
+
+// Override handlePhotoSelect to also try EXIF extraction
+async function handlePhotoSelect(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  document.getElementById('photoPreviewImg').src = url;
+  document.getElementById('photoPreview').style.display = 'block';
+  document.getElementById('photoAddCard').classList.add('has-photo');
+  reportState.hasPhoto = true;
+  reportState.evidenceFileName = file.name || 'Evidence file';
+  reportState.evidenceFileType = file.type || 'media';
+  showToast((file.type || '').startsWith('video/') ? 'Video added!' : 'Photo added!');
+
+  // Try EXIF GPS
+  const gps = await extractGPSFromPhoto(file);
+  if (gps && gps.latitude && gps.longitude) {
+    setReportLocation(gps.latitude, gps.longitude, 'Photo EXIF');
+    showToast('Location extracted from photo');
+  } else if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(pos => {
+      setReportLocation(pos.coords.latitude, pos.coords.longitude, 'Phone GPS');
+    }, () => {
+      updateReviewSummary();
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
+  } else {
+    updateReviewSummary();
+  }
+}
+
+// ============================================================
+// WHATSAPP
+// ============================================================
+function openWhatsApp() {
+  const msg = encodeURIComponent('🙏 Namaste! I want to report a civic issue in Bengaluru.\nPlease reply with your category:\n1. Road / Pothole\n2. Water\n3. Electricity\n4. Garbage\n5. Drainage\n6. Streetlight');
+  window.open('https://wa.me/919100000000?text=' + msg, '_blank');
+  showToast('Opening WhatsApp…');
+}
+
+// ============================================================
+// ADMIN / CITIZEN DASHBOARD TOGGLE
+// ============================================================
+function setDashView(view) {
+  const adminView = document.getElementById('adminView');
+  const citizenBody = document.getElementById('citizenDashBody');
+  const btnCitizen = document.getElementById('atbCitizen');
+  const btnOfficial = document.getElementById('atbOfficial');
+  if (view === 'official') {
+    adminView.classList.add('visible');
+    if (citizenBody) citizenBody.style.display = 'none';
+    btnCitizen.classList.remove('atb-active');
+    btnOfficial.classList.add('atb-active');
+    showToast('🏛️ Official view — Ward Officers only');
+  } else {
+    adminView.classList.remove('visible');
+    if (citizenBody) citizenBody.style.display = 'block';
+    btnCitizen.classList.add('atb-active');
+    btnOfficial.classList.remove('atb-active');
+  }
+}
+
+// ============================================================
+// SUBMIT REPORT (with offline support)
+// ============================================================
+function submitReport() {
+  updateReviewSummary();
+  if (!reportState.category) {
+    showToast('⚠️ Please select a complaint category');
+    return;
+  }
+  if (!reportState.location || !String(reportState.location).trim()) {
+    showToast('⚠️ Location is required');
+    return;
+  }
+  if (!hasValidCoords(reportState.locationCoords)) {
+    requestCitizenLocation();
+    showToast('Please allow location before submitting');
+    return;
+  }
+  const report = { ...reportState, uid: citizenUID, timestamp: Date.now() };
+  if (!navigator.onLine) {
+    saveToOfflineQueue(report);
+    showToast('💾 Saved offline — will submit when connected');
+  } else {
+    const complaint = addComplaintFromReport(report);
+    persistComplaints();
+    renderComplaintViews();
+    renderAuthorityComplaints();
+    showToast('🚀 Report submitted! ID: #' + complaint.id.toUpperCase());
+  }
+  setTimeout(() => goTo('status'), 1200);
+}
+
+// init screens
+const initialScreen = getUserPrefs() ? 'home' : 'onboarding';
+screens.forEach(s => {
+  const el = document.getElementById('screen-' + s);
+  if (!el) return;
+  el.classList.toggle('active', s === initialScreen);
+  el.style.display = s === initialScreen ? 'flex' : 'none';
+});
+if (phoneShell) phoneShell.dataset.screen = initialScreen;
+applyUserPrefsToUI();
+checkEscalation();
+persistComplaints();
+renderComplaintViews();
+renderAuthorityComplaints();
+renderNotificationBadge();
+renderReportForm();
+reportNext(1);
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exifr/dist/lite.umd.js"></script>
+</body>
+</html>
